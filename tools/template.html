@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>빌라 통합관리</title>
+<style>
+:root{--primary:#2563eb;--primary-dark:#1d4ed8;--bg:#f3f5f9;--card:#fff;--text:#1f2937;--muted:#6b7280;--border:#e5e7eb;--danger:#dc2626;--success:#16a34a;--warn:#d97706}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+a{color:var(--primary);text-decoration:none}
+.container{max-width:1080px;margin:0 auto;padding:16px}
+.narrow{max-width:560px}
+.topbar{background:var(--primary);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.topbar h1{font-size:17px;font-weight:700}
+.topbar .sub{font-size:12px;opacity:.85}
+.topbar button{background:none;border:none;color:#fff;font-size:13px;cursor:pointer;font-family:inherit}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card h2{font-size:16px;margin-bottom:12px}
+.card h3{font-size:14px;margin:10px 0 6px}
+label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit;background:#fff}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);outline-offset:-1px}
+.btn{display:inline-block;padding:9px 16px;border:none;border-radius:8px;background:var(--primary);color:#fff;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn:hover{background:var(--primary-dark)}
+.btn.secondary{background:#eef2ff;color:var(--primary)}
+.btn.danger{background:#fee2e2;color:var(--danger)}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn.small{padding:5px 10px;font-size:12.5px}
+.btn.big{width:100%;padding:14px;font-size:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1;min-width:130px}
+.row>.fixed{flex:0 0 auto;min-width:0}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle}
+th{background:#f9fafb;font-size:12.5px;color:var(--muted);white-space:nowrap}
+tr:hover td{background:#f8faff}
+.table-wrap{overflow-x:auto}
+.num{text-align:right;white-space:nowrap}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.badge.green{background:#dcfce7;color:var(--success)}
+.badge.red{background:#fee2e2;color:var(--danger)}
+.badge.amber{background:#fef3c7;color:var(--warn)}
+.badge.blue{background:#dbeafe;color:var(--primary)}
+.badge.gray{background:#f3f4f6;color:var(--muted)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{padding:8px 14px;border:1px solid var(--border);background:#fff;border-radius:999px;font-size:13.5px;cursor:pointer;font-family:inherit;color:var(--text);white-space:nowrap}
+.tabs button.active{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px}
+.stat .v{font-size:22px;font-weight:700}
+.stat .k{font-size:12.5px;color:var(--muted)}
+.muted{color:var(--muted);font-size:13px}
+.small{font-size:12.5px}
+.mt{margin-top:12px}.mb{margin-bottom:12px}.center{text-align:center}
+.hidden{display:none!important}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:11px 20px;border-radius:10px;font-size:14px;z-index:100;max-width:92vw;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.toast.error{background:var(--danger)}
+.photo-thumb{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer}
+@media (max-width:640px){.row{flex-direction:column}.row>*{width:100%}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div><h1>🏢 빌라 통합관리</h1><div class="sub">서버 없이 이 파일 하나로 동작합니다 · 데이터는 이 브라우저에 저장됩니다</div></div>
+  <button id="logoutBtn" class="hidden">잠금</button>
+</div>
+
+<!-- 접근 코드 -->
+<div class="container narrow" id="lockView">
+  <div class="card" id="setupCard" style="display:none">
+    <h2>🔐 접근 코드 설정</h2>
+    <p class="muted small mb">처음 사용하시는군요. 이 파일을 열 때 사용할 접근 코드를 설정하세요.</p>
+    <label>접근 코드 (4자 이상)</label><input id="setupCode" type="password">
+    <label>접근 코드 확인</label><input id="setupCode2" type="password">
+    <button class="btn big mt" onclick="setupAccess()">설정하고 시작하기</button>
+  </div>
+  <div class="card" id="enterCard" style="display:none">
+    <h2>🔐 접근 코드 입력</h2>
+    <label>접근 코드</label><input id="enterCode" type="password">
+    <button class="btn big mt" onclick="unlock()">열기</button>
+    <p class="muted small mt">접근 코드를 잊으신 경우, 백업(JSON)이 있다면 브라우저 데이터 삭제 후 복원할 수 있습니다.</p>
+  </div>
+</div>
+
+<!-- 메인 -->
+<div class="container hidden" id="mainView">
+  <div class="tabs" id="mainTabs">
+    <button data-tab="dashboard" class="active">📊 대시보드</button>
+    <button data-tab="buildings">🏢 빌라·세대</button>
+    <button data-tab="bills">📄 고지서</button>
+    <button data-tab="sms">✉️ 문자발송</button>
+    <button data-tab="debts">💰 미수채권</button>
+    <button data-tab="receipts">🧾 영수증·계산서</button>
+    <button data-tab="votes">🗳 투표·결의</button>
+    <button data-tab="vehicles">🚗 차량·QR</button>
+    <button data-tab="checklists">✅ 점검표</button>
+    <button data-tab="patrols">📷 현장순회</button>
+    <button data-tab="notices">📢 공지</button>
+    <button data-tab="complaints">📮 민원대장</button>
+    <button data-tab="settings">⚙️ 설정</button>
+  </div>
+  <div id="tabContent"></div>
+</div>
+
+<script>//__INLINE_XLSX__</script>
+<script>//__INLINE_QR__</script>
+<script>
+'use strict';
+/* ═══════════════ 공통 유틸 ═══════════════ */
+function $(s,r){return (r||document).querySelector(s)}
+function $all(s,r){return [...(r||document).querySelectorAll(s)]}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function won(n){return Number(n||0).toLocaleString('ko-KR')+'원'}
+function nowStr(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+function toast(msg,isErr){const el=document.createElement('div');el.className='toast'+(isErr?' error':'');el.textContent=msg;document.body.appendChild(el);setTimeout(()=>el.remove(),3400)}
+function downloadFile(name,content,type){const blob=content instanceof Blob?content:new Blob([content],{type:type||'text/html;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast('복사되었습니다.'),()=>prompt('아래 내용을 복사하세요:',t))}else prompt('아래 내용을 복사하세요:',t)}
+function printHtml(title,bodyHtml){const w=window.open('','_blank');if(!w)return toast('팝업이 차단되었습니다. 팝업을 허용해 주세요.',true);w.document.write(pageShell(title,bodyHtml,true));w.document.close()}
+function hashCode(s){s='villa-salt::'+s;let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16)}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+
+/* ═══════════════ 데이터 저장 (localStorage) ═══════════════ */
+const KEY='villaManagerData';
+const DEFAULT_DATA={version:1,accessHash:null,seq:1,
+  settings:{company:'',bank:'',phone:''},
+  buildings:[],units:[],bills:[],receipts:[],votes:[],vehicles:[],checklists:[],patrols:[],notices:[],complaints:[],debts:[]};
+let S=load();
+function load(){try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);return Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)),d)}}catch(e){console.error(e)}return JSON.parse(JSON.stringify(DEFAULT_DATA))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('저장 공간이 부족합니다. 현장순회 사진을 정리하거나 설정에서 백업 후 오래된 기록을 삭제하세요.',true);throw e}}
+function nid(){return S.seq++}
+function bName(id){const b=S.buildings.find(x=>x.id===id);return b?b.name:''}
+function unitLabel(u){return (u.dong?u.dong+'동 ':'')+u.ho+'호'}
+function company(){return S.settings.company||'관리사무소'}
+
+/* ═══════════════ 접근 코드 ═══════════════ */
+function boot(){
+  if(!S.accessHash){$('#setupCard').style.display='';$('#enterCard').style.display='none'}
+  else{$('#setupCard').style.display='none';$('#enterCard').style.display='';$('#enterCode').focus()}
+}
+function setupAccess(){
+  const c=$('#setupCode').value,c2=$('#setupCode2').value;
+  if(c.length<4)return toast('접근 코드는 4자 이상으로 설정하세요.',true);
+  if(c!==c2)return toast('접근 코드가 서로 다릅니다.',true);
+  S.accessHash=hashCode(c);save();openMain();
+}
+function unlock(){
+  if(hashCode($('#enterCode').value)!==S.accessHash)return toast('접근 코드가 올바르지 않습니다.',true);
+  $('#enterCode').value='';openMain();
+}
+function openMain(){$('#lockView').classList.add('hidden');$('#mainView').classList.remove('hidden');$('#logoutBtn').classList.remove('hidden');showTab('dashboard')}
+$('#logoutBtn').onclick=()=>{location.reload()};
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('#lockView').classList.contains('hidden')){if($('#setupCard').style.display!=='none')setupAccess();else unlock()}});
+
+/* ═══════════════ 탭 ═══════════════ */
+$all('#mainTabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function showTab(name){$all('#mainTabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));TABS[name]()}
+const C=()=>$('#tabContent');
+function bOptions(withAll){return (withAll?'<option value="">전체</option>':'<option value="">빌라 선택</option>')+S.buildings.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}
+function curYm(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+
+/* ═══════════════ 인쇄/파일용 공통 셸 ═══════════════ */
+function pageShell(title,body,autoPrint){
+  return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
+<style>body{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#1f2937;line-height:1.6;max-width:640px;margin:0 auto;padding:24px}
+h1{font-size:20px;border-bottom:2px solid #2563eb;padding-bottom:8px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}
+th,td{border:1px solid #d1d5db;padding:7px 10px;text-align:left}th{background:#f3f4f6}
+.num{text-align:right}.total{font-size:20px;font-weight:800;color:#2563eb}
+.muted{color:#6b7280;font-size:12.5px}.box{border:1px solid #d1d5db;border-radius:8px;padding:12px;margin:10px 0;background:#f9fafb}
+.btn{padding:10px 18px;background:#2563eb;color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer;font-family:inherit}
+@media print{.noprint{display:none}}</style></head><body>${body}
+${autoPrint?'<script>window.print()<\/script>':''}</body></html>`;
+}
+
+/* ═══════════════ 엑셀 자동 인식 (고지서) ═══════════════ */
+const DONG_KEYS=['동','dong','건물동'],HO_KEYS=['호','호수','호실','ho','세대','세대번호','동호수','동/호'],
+TOTAL_KEYS=['합계','총액','총합계','납부금액','청구금액','금액계','total'],
+SKIP_KEYS=['번호','no','연번','순번','비고','메모','이름','성명','소유자','임차인','전화','연락처','주소'];
+const normKey=s=>String(s==null?'':s).replace(/\s+/g,'').toLowerCase();
+const matchKey=(c,keys)=>{const n=normKey(c);return !!n&&keys.some(k=>n===normKey(k)||n.includes(normKey(k)))};
+function toNum(v){if(v==null||v==='')return null;if(typeof v==='number')return Math.round(v);const s=String(v).replace(/[,원\s]/g,'');return /^-?\d+(\.\d+)?$/.test(s)?Math.round(parseFloat(s)):null}
+function splitDongHo(v){const s=String(v).trim();let m=s.match(/^(\S+)\s*동\s*(\S+?)\s*호?$/);if(m)return{dong:m[1],ho:m[2]};m=s.match(/^(\d+)\s*[-\/]\s*(\d+)$/);if(m)return{dong:m[1],ho:m[2]};return{dong:'',ho:s.replace(/호$/,'')}}
+function parseBillingExcel(arrayBuffer){
+  const wb=XLSX.read(arrayBuffer,{type:'array'});
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+  if(!rows.length)throw new Error('엑셀에 데이터가 없습니다.');
+  let headerIdx=-1;
+  for(let i=0;i<Math.min(rows.length,20);i++){if(rows[i].some(c=>matchKey(c,HO_KEYS))){headerIdx=i;break}}
+  if(headerIdx===-1)throw new Error('헤더 행을 찾지 못했습니다. "호수" 또는 "동/호" 컬럼이 필요합니다.');
+  const header=rows[headerIdx].map(c=>String(c).trim());
+  let dongCol=-1,hoCol=-1,totalCol=-1;const itemCols=[];
+  header.forEach((h,idx)=>{
+    if(!normKey(h))return;
+    if(dongCol===-1&&matchKey(h,DONG_KEYS)&&!matchKey(h,HO_KEYS)){dongCol=idx;return}
+    if(hoCol===-1&&matchKey(h,HO_KEYS)){hoCol=idx;return}
+    if(totalCol===-1&&matchKey(h,TOTAL_KEYS)){totalCol=idx;return}
+    if(matchKey(h,SKIP_KEYS))return;
+    itemCols.push({idx,name:h});
+  });
+  if(hoCol===-1)throw new Error('호수 컬럼을 식별하지 못했습니다.');
+  if(!itemCols.length&&totalCol===-1)throw new Error('관리비 항목 컬럼을 찾지 못했습니다.');
+  const entries=[];
+  for(let i=headerIdx+1;i<rows.length;i++){
+    const row=rows[i],hoRaw=row[hoCol];
+    if(hoRaw==null||String(hoRaw).trim()==='')continue;
+    if(matchKey(hoRaw,TOTAL_KEYS))continue;
+    let dong=dongCol!==-1?String(row[dongCol]).trim().replace(/동$/,''):'';
+    let ho;
+    if(dongCol===-1){const sp=splitDongHo(hoRaw);dong=dong||sp.dong;ho=sp.ho}
+    else ho=String(hoRaw).trim().replace(/호$/,'');
+    if(!ho)continue;
+    const items=[];
+    for(const col of itemCols){const n=toNum(row[col.idx]);if(n!=null&&n!==0)items.push({name:col.name,amount:n})}
+    let total=items.reduce((a,b)=>a+b.amount,0);
+    const declared=totalCol!==-1?toNum(row[totalCol]):null;
+    if(!items.length&&declared!=null){items.push({name:'관리비',amount:declared});total=declared}
+    if(!items.length)continue;
+    entries.push({dong,ho,items,total,declaredTotal:declared});
+  }
+  if(!entries.length)throw new Error('고지 대상 세대 데이터를 찾지 못했습니다.');
+  return{sheetName:wb.SheetNames[0],entries};
+}
+
+/* ═══════════════ 대시보드 ═══════════════ */
+function tabDashboard(){
+  const unpaid=S.bills.filter(b=>b.status==='unpaid');
+  C().innerHTML=`
+  <div class="stats">
+    <div class="stat"><div class="v">${S.buildings.length}</div><div class="k">관리 빌라</div></div>
+    <div class="stat"><div class="v">${S.units.length}</div><div class="k">등록 세대</div></div>
+    <div class="stat"><div class="v">${unpaid.length}</div><div class="k">미납 고지서</div></div>
+    <div class="stat"><div class="v">${unpaid.reduce((a,b)=>a+b.total,0).toLocaleString()}원</div><div class="k">미납 합계</div></div>
+    <div class="stat"><div class="v">${S.votes.filter(v=>v.status==='open').length}</div><div class="k">진행중 안건</div></div>
+    <div class="stat"><div class="v">${S.complaints.filter(c=>c.status==='open').length}</div><div class="k">미처리 민원</div></div>
+    <div class="stat"><div class="v">${S.checklists.filter(c=>c.status==='pending').length}</div><div class="k">대기중 점검표</div></div>
+    <div class="stat"><div class="v">${S.vehicles.length}</div><div class="k">등록 차량</div></div>
+    <div class="stat"><div class="v">${S.debts.filter(d=>d.status==='open').reduce((a,d)=>a+d.amount-d.recovered,0).toLocaleString()}원</div><div class="k">미수채권 잔액</div></div>
+  </div>
+  <div class="card mt"><h2>사용 안내</h2>
+    <p class="muted small">① <strong>설정</strong>에서 관리회사명·납부계좌를 입력하세요 (고지서에 표시됩니다). ② <strong>빌라·세대</strong>에서 건물과 동호수·소유자·임차인을 등록하세요. ③ <strong>고지서</strong>에서 관리비 엑셀을 업로드하면 자동 인식되어 세대별 고지서가 생성됩니다. 고지서는 세대별 HTML 파일로 저장해 문자·카카오톡으로 보내실 수 있습니다.</p>
+    <p class="muted small mt">💾 모든 데이터는 이 컴퓨터의 브라우저에 저장됩니다. <strong>설정 → 데이터 백업</strong>으로 주기적으로 백업하세요. 다른 컴퓨터에서 쓰려면 백업 파일을 복원하면 됩니다.</p>
+  </div>`;
+}
+
+/* ═══════════════ 빌라·세대 ═══════════════ */
+function tabBuildings(){
+  const bRows=S.buildings.map(b=>{
+    const cnt=S.units.filter(u=>u.buildingId===b.id).length;
+    return `<tr><td><strong>${esc(b.name)}</strong></td><td>${esc(b.address||'')}</td><td class="num">${cnt}세대</td>
+    <td><button class="btn small danger" onclick="delBuilding(${b.id})">삭제</button></td></tr>`}).join('');
+  C().innerHTML=`
+  <div class="card"><h2>빌라(건물) 등록</h2>
+    <div class="row">
+      <div><label>빌라명 *</label><input id="bNm" placeholder="예: 행복빌라"></div>
+      <div><label>주소</label><input id="bAd" placeholder="주소"></div>
+      <button class="btn fixed" onclick="addBuilding()">등록</button>
+    </div>
+    <div class="table-wrap mt"><table><thead><tr><th>빌라명</th><th>주소</th><th>세대수</th><th></th></tr></thead>
+    <tbody>${bRows||'<tr><td colspan="4" class="muted center">등록된 빌라가 없습니다.</td></tr>'}</tbody></table></div>
+  </div>
+  <div class="card"><h2>세대(동호수) · 소유자/임차인</h2>
+    <div class="row">
+      <div><label>빌라 *</label><select id="uB">${bOptions()}</select></div>
+      <div><label>동</label><input id="uD" placeholder="(없으면 비움)"></div>
+      <div><label>호수 *</label><input id="uH" placeholder="예: 302"></div>
+    </div>
+    <div class="row">
+      <div><label>소유자</label><input id="uON"></div>
+      <div><label>소유자 전화</label><input id="uOP" placeholder="010-0000-0000"></div>
+      <div><label>임차인</label><input id="uTN"></div>
+      <div><label>임차인 전화</label><input id="uTP" placeholder="010-0000-0000"></div>
+      <button class="btn fixed" onclick="addUnit()">세대 등록</button>
+    </div>
+    <div class="row mt"><div><label>목록 필터</label><select id="uF" onchange="renderUnits()">${bOptions(true)}</select></div></div>
+    <div class="table-wrap mt" id="unitTable"></div>
+  </div>`;
+  renderUnits();
+}
+function renderUnits(){
+  const f=$('#uF').value;
+  const units=S.units.filter(u=>!f||u.buildingId===Number(f));
+  const rows=units.map(u=>`<tr><td>${esc(bName(u.buildingId))}</td><td>${esc(unitLabel(u))}</td>
+    <td>${esc(u.ownerName||'')}<div class="muted small">${esc(u.ownerPhone||'')}</div></td>
+    <td>${esc(u.tenantName||'')}<div class="muted small">${esc(u.tenantPhone||'')}</div></td>
+    <td><button class="btn small danger" onclick="delUnit(${u.id})">삭제</button></td></tr>`).join('');
+  $('#unitTable').innerHTML=`<table><thead><tr><th>빌라</th><th>동/호</th><th>소유자</th><th>임차인</th><th></th></tr></thead>
+  <tbody>${rows||'<tr><td colspan="5" class="muted center">등록된 세대가 없습니다.</td></tr>'}</tbody></table>`;
+}
+function addBuilding(){
+  const name=$('#bNm').value.trim();if(!name)return toast('빌라 이름을 입력하세요.',true);
+  S.buildings.push({id:nid(),name,address:$('#bAd').value.trim()});save();tabBuildings();toast('빌라가 등록되었습니다.');
+}
+function delBuilding(id){
+  if(!confirm('빌라를 삭제하면 소속 세대·고지서 등도 함께 삭제됩니다. 계속할까요?'))return;
+  S.buildings=S.buildings.filter(b=>b.id!==id);
+  S.units=S.units.filter(u=>u.buildingId!==id);
+  S.bills=S.bills.filter(b=>b.buildingId!==id);
+  S.votes=S.votes.filter(v=>v.buildingId!==id);
+  S.vehicles=S.vehicles.filter(v=>v.buildingId!==id);
+  S.checklists=S.checklists.filter(c=>c.buildingId!==id);
+  S.patrols=S.patrols.filter(p=>p.buildingId!==id);
+  S.debts=S.debts.filter(d=>d.buildingId!==id);
+  save();tabBuildings();
+}
+function addUnit(){
+  const bid=Number($('#uB').value),ho=$('#uH').value.trim();
+  if(!bid||!ho)return toast('빌라와 호수는 필수입니다.',true);
+  const dong=$('#uD').value.trim();
+  if(S.units.some(u=>u.buildingId===bid&&u.dong===dong&&u.ho===ho))return toast('이미 등록된 동/호수입니다.',true);
+  S.units.push({id:nid(),buildingId:bid,dong,ho,ownerName:$('#uON').value.trim(),ownerPhone:$('#uOP').value.trim(),
+    tenantName:$('#uTN').value.trim(),tenantPhone:$('#uTP').value.trim()});
+  save();['uD','uH','uON','uOP','uTN','uTP'].forEach(i=>$('#'+i).value='');renderUnits();toast('세대가 등록되었습니다.');
+}
+function delUnit(id){if(!confirm('세대를 삭제할까요?'))return;S.units=S.units.filter(u=>u.id!==id);save();renderUnits()}
+
+/* ═══════════════ 고지서 ═══════════════ */
+let excelParsed=null;
+function tabBills(){
+  C().innerHTML=`
+  <div class="card"><h2>① 엑셀 업로드 → 고지서 자동 생성</h2>
+    <p class="muted small mb">관리비 엑셀을 업로드하면 동/호수·항목·금액을 자동 인식합니다. "호수(또는 동/호)" 컬럼과 항목별 금액 컬럼이 있으면 어떤 양식이든 인식합니다.</p>
+    <div class="row">
+      <div><label>빌라 *</label><select id="exB">${bOptions()}</select></div>
+      <div><label>부과 년월 *</label><input id="exP" type="month" value="${curYm()}"></div>
+      <div><label>납부 기한</label><input id="exD" type="date"></div>
+    </div>
+    <label>엑셀 파일 (.xlsx/.xls/.csv)</label><input type="file" id="exF" accept=".xlsx,.xls,.csv">
+    <div class="row mt">
+      <button class="btn secondary" onclick="previewExcel()">미리보기 (인식 확인)</button>
+      <button class="btn" onclick="generateBills()">고지서 생성</button>
+    </div>
+    <div id="exPrev" class="mt"></div>
+  </div>
+  <div class="card"><h2>② 고지서 목록 · 발송</h2>
+    <p class="muted small mb">세대별 고지서를 <strong>HTML 파일로 저장</strong>해 문자·카카오톡에 첨부해 보내거나, <strong>문자 문안 복사</strong>로 내용을 붙여넣어 보내세요. 입주민이 납부하면 "납부 처리"로 체크합니다.</p>
+    <div class="row">
+      <div><label>빌라</label><select id="blB" onchange="renderBills()">${bOptions(true)}</select></div>
+      <div><label>부과 년월</label><input id="blP" type="month" value="${curYm()}" onchange="renderBills()"></div>
+      <div><label>상태</label><select id="blS" onchange="renderBills()"><option value="">전체</option><option value="unpaid">미납</option><option value="paid">납부완료</option></select></div>
+    </div>
+    <div class="row mt">
+      <button class="btn fixed" onclick="downloadSelectedBills()">선택 고지서 파일 저장</button>
+      <button class="btn secondary fixed" onclick="printSelectedBills()">선택 고지서 인쇄</button>
+      <button class="btn ghost fixed" onclick="deletePeriodBills()">해당 월 전체 삭제</button>
+    </div>
+    <div class="table-wrap mt" id="billTable"></div>
+  </div>`;
+  renderBills();
+}
+function previewExcel(){
+  const f=$('#exF').files[0];if(!f)return toast('엑셀 파일을 선택하세요.',true);
+  const r=new FileReader();
+  r.onload=()=>{try{
+    excelParsed=parseBillingExcel(r.result);
+    const rows=excelParsed.entries.slice(0,30).map(e=>`<tr><td>${e.dong?esc(e.dong)+'동 ':''}${esc(e.ho)}호</td>
+      <td class="small">${e.items.map(i=>esc(i.name)+' '+i.amount.toLocaleString()).join(', ')}</td>
+      <td class="num"><strong>${won(e.total)}</strong>${e.declaredTotal!=null&&e.declaredTotal!==e.total?`<div class="small" style="color:var(--danger)">엑셀 합계 ${won(e.declaredTotal)} (불일치)</div>`:''}</td></tr>`).join('');
+    $('#exPrev').innerHTML=`<p class="small"><span class="badge blue">${excelParsed.entries.length}세대 인식됨</span> (시트: ${esc(excelParsed.sheetName)})</p>
+      <div class="table-wrap mt"><table><thead><tr><th>동/호</th><th>인식된 항목</th><th>합계</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${excelParsed.entries.length>30?`<p class="muted small">외 ${excelParsed.entries.length-30}세대…</p>`:''}`;
+  }catch(e){toast('엑셀 인식 실패: '+e.message,true)}};
+  r.readAsArrayBuffer(f);
+}
+function generateBills(){
+  const f=$('#exF').files[0];if(!f)return toast('엑셀 파일을 선택하세요.',true);
+  const bid=Number($('#exB').value);if(!bid)return toast('빌라를 선택하세요.',true);
+  const period=$('#exP').value;if(!period)return toast('부과 년월을 선택하세요.',true);
+  const due=$('#exD').value;
+  const r=new FileReader();
+  r.onload=()=>{try{
+    const parsed=parseBillingExcel(r.result);
+    let matched=0;const unmatched=[];
+    for(const e of parsed.entries){
+      const unit=S.units.find(u=>u.buildingId===bid&&u.dong===e.dong&&u.ho===e.ho)||S.units.find(u=>u.buildingId===bid&&u.ho===e.ho);
+      if(unit)matched++;else unmatched.push((e.dong?e.dong+'동 ':'')+e.ho+'호');
+      S.bills.push({id:nid(),buildingId:bid,unitId:unit?unit.id:null,period,dong:e.dong,ho:e.ho,
+        items:e.items,total:e.total,dueDate:due,status:'unpaid',paidAt:null,createdAt:nowStr()});
+    }
+    save();
+    let msg=`고지서 ${parsed.entries.length}건 생성 (세대정보 매칭 ${matched}건)`;
+    if(unmatched.length)msg+=` / 미매칭: ${unmatched.join(', ')}`;
+    toast(msg);
+    $('#blB').value=String(bid);$('#blP').value=period;renderBills();
+  }catch(e){toast('엑셀 인식 실패: '+e.message,true)}};
+  r.readAsArrayBuffer(f);
+}
+function filteredBills(){
+  const b=$('#blB').value,p=$('#blP').value,st=$('#blS').value;
+  return S.bills.filter(x=>(!b||x.buildingId===Number(b))&&(!p||x.period===p)&&(!st||x.status===st))
+    .sort((a,c)=>a.dong===c.dong?(parseInt(a.ho)||0)-(parseInt(c.ho)||0):String(a.dong).localeCompare(String(c.dong)));
+}
+function renderBills(){
+  const rows=filteredBills().map(b=>{
+    const u=S.units.find(x=>x.id===b.unitId);
+    return `<tr><td><input type="checkbox" class="billChk" value="${b.id}"></td>
+    <td>${esc(bName(b.buildingId))}<div class="muted small">${esc(b.period)}</div></td>
+    <td>${b.dong?esc(b.dong)+'동 ':''}${esc(b.ho)}호<div class="muted small">${esc(u?(u.tenantName||u.ownerName||''):'')}</div></td>
+    <td class="num"><strong>${won(b.total)}</strong></td>
+    <td>${b.status==='paid'?`<span class="badge green">납부완료</span>`:'<span class="badge red">미납</span>'}</td>
+    <td><button class="btn small secondary" onclick="downloadBill(${b.id})">파일 저장</button>
+      <button class="btn small ghost" onclick="printBill(${b.id})">인쇄</button>
+      <button class="btn small ghost" onclick="copyBillSms(${b.id})">문자 문안</button>
+      ${b.status==='paid'
+        ?`<button class="btn small ghost" onclick="togglePaid(${b.id},false)">납부 취소</button>`
+        :`<button class="btn small" onclick="togglePaid(${b.id},true)">납부 처리</button>`}
+      <button class="btn small danger" onclick="delBill(${b.id})">삭제</button></td></tr>`}).join('');
+  $('#billTable').innerHTML=`<table><thead><tr>
+  <th><input type="checkbox" onchange="$all('.billChk').forEach(c=>c.checked=this.checked)"></th>
+  <th>빌라/월</th><th>세대</th><th>금액</th><th>상태</th><th>관리</th></tr></thead>
+  <tbody>${rows||'<tr><td colspan="6" class="muted center">고지서가 없습니다. 엑셀을 업로드해 생성하세요.</td></tr>'}</tbody></table>`;
+}
+function billBodyHtml(b){
+  const u=S.units.find(x=>x.id===b.unitId);
+  const name=u?(u.tenantName||u.ownerName||''):'';
+  const rows=b.items.map(i=>`<tr><td>${esc(i.name)}</td><td class="num">${won(i.amount)}</td></tr>`).join('');
+  return `<h1>${esc(b.period)} 관리비 고지서</h1>
+  <p><strong>${esc(bName(b.buildingId))} ${b.dong?esc(b.dong)+'동 ':''}${esc(b.ho)}호</strong>${name?' · '+esc(name)+' 님':''}</p>
+  ${b.dueDate?`<p class="muted">납부 기한: ${esc(b.dueDate)}</p>`:''}
+  <table><thead><tr><th>항목</th><th class="num">금액</th></tr></thead><tbody>${rows}</tbody>
+  <tfoot><tr><th>합계</th><th class="num total">${won(b.total)}</th></tr></tfoot></table>
+  ${S.settings.bank?`<div class="box"><strong>납부 계좌</strong><br>${esc(S.settings.bank)}<br><span class="muted">입금자명은 "동호수"로 입력해 주세요. (예: ${b.dong?esc(b.dong)+'동':''}${esc(b.ho)}호)</span></div>`:''}
+  <p class="muted">발행: ${esc(company())}${S.settings.phone?' · '+esc(S.settings.phone):''} · ${esc(b.createdAt||'')}</p>
+  <button class="btn noprint" onclick="window.print()">🖨 인쇄</button>`;
+}
+function billFileName(b){return `고지서_${bName(b.buildingId)}_${b.dong?b.dong+'동':''}${b.ho}호_${b.period}.html`}
+function downloadBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return;
+  downloadFile(billFileName(b),pageShell(`${b.period} 관리비 고지서`,billBodyHtml(b)));}
+function printBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return;printHtml('관리비 고지서',billBodyHtml(b))}
+function copyBillSms(id){
+  const b=S.bills.find(x=>x.id===id);if(!b)return;
+  const items=b.items.map(i=>`- ${i.name}: ${i.amount.toLocaleString()}원`).join('\n');
+  copyText(`[${company()}] ${bName(b.buildingId)} ${b.dong?b.dong+'동 ':''}${b.ho}호 ${b.period} 관리비 안내\n${items}\n합계: ${b.total.toLocaleString()}원${b.dueDate?'\n납부기한: '+b.dueDate:''}${S.settings.bank?'\n납부계좌: '+S.settings.bank:''}`);
+}
+function selectedBills(){const ids=$all('.billChk:checked').map(c=>Number(c.value));return S.bills.filter(b=>ids.includes(b.id))}
+function downloadSelectedBills(){
+  const list=selectedBills();if(!list.length)return toast('고지서를 선택하세요.',true);
+  list.forEach((b,i)=>setTimeout(()=>downloadBill(b.id),i*250));
+  toast(`${list.length}개 고지서 파일을 저장합니다.`);
+}
+function printSelectedBills(){
+  const list=selectedBills();if(!list.length)return toast('고지서를 선택하세요.',true);
+  printHtml('관리비 고지서',list.map(b=>`<div style="page-break-after:always">${billBodyHtml(b).replace(/<button[^>]*>.*?<\/button>/,'')}</div>`).join(''));
+}
+function togglePaid(id,paid){const b=S.bills.find(x=>x.id===id);if(!b)return;
+  b.status=paid?'paid':'unpaid';b.paidAt=paid?nowStr():null;save();renderBills()}
+function delBill(id){if(!confirm('고지서를 삭제할까요?'))return;S.bills=S.bills.filter(b=>b.id!==id);save();renderBills()}
+function deletePeriodBills(){
+  const b=$('#blB').value,p=$('#blP').value;
+  if(!b||!p)return toast('빌라와 부과 년월을 먼저 선택하세요.',true);
+  if(!confirm(`${bName(Number(b))} ${p} 고지서를 전체 삭제할까요?`))return;
+  S.bills=S.bills.filter(x=>!(x.buildingId===Number(b)&&x.period===p));save();renderBills();
+}
+
+/* ═══════════════ 영수증·계산서 ═══════════════ */
+function tabReceipts(){
+  const unitOpts=S.units.map(u=>`<option value="${u.id}">${esc(bName(u.buildingId))} ${esc(unitLabel(u))}</option>`).join('');
+  C().innerHTML=`
+  <div class="card"><h2>현금영수증 · 세금계산서 발행 대장</h2>
+    <p class="muted small mb">발행 내역을 기록하고 발행확인서를 출력합니다. (국세청 홈택스 발행 후 대장으로 관리하세요)</p>
+    <div class="row">
+      <div><label>호실</label><select id="rU"><option value="">선택 안함</option>${unitOpts}</select></div>
+      <div><label>유형</label><select id="rT" onchange="$('#rTL').textContent=this.value==='cash'?'휴대폰번호':'사업자등록번호'">
+        <option value="cash">현금영수증</option><option value="tax">전자세금계산서</option></select></div>
+      <div><label>금액 *</label><input id="rA" inputmode="numeric" placeholder="원"></div>
+    </div>
+    <div class="row">
+      <div><label id="rTL">휴대폰번호</label><input id="rTg" placeholder="숫자만 입력"></div>
+      <div><label>수취인/상호</label><input id="rNm" placeholder="(선택)"></div>
+      <button class="btn fixed" onclick="issueReceipt()">발행 기록</button>
+    </div>
+  </div>
+  <div class="card"><h2>발행 이력</h2><div class="table-wrap" id="rTable"></div></div>`;
+  renderReceipts();
+}
+function renderReceipts(){
+  const rows=S.receipts.slice().reverse().map(r=>{
+    const u=S.units.find(x=>x.id===r.unitId);
+    return `<tr><td>${r.docNo}</td>
+    <td>${r.type==='cash'?'<span class="badge blue">현금영수증</span>':'<span class="badge amber">세금계산서</span>'}</td>
+    <td>${u?esc(bName(u.buildingId))+' '+esc(unitLabel(u)):'-'}</td>
+    <td class="num">${won(r.amount)}</td><td>${esc(r.target)}<div class="muted small">${esc(r.targetName||'')}</div></td>
+    <td class="small muted">${esc(r.createdAt)}</td>
+    <td><button class="btn small ghost" onclick="printReceipt(${r.id})">확인서</button>
+    <button class="btn small danger" onclick="delReceipt(${r.id})">삭제</button></td></tr>`}).join('');
+  $('#rTable').innerHTML=`<table><thead><tr><th>발행번호</th><th>유형</th><th>호실</th><th>금액</th><th>대상</th><th>발행일</th><th></th></tr></thead>
+  <tbody>${rows||'<tr><td colspan="7" class="muted center">발행 이력이 없습니다.</td></tr>'}</tbody></table>`;
+}
+function issueReceipt(){
+  const amt=parseInt(String($('#rA').value).replace(/[^0-9]/g,''),10);
+  if(!amt)return toast('금액을 입력하세요.',true);
+  const type=$('#rT').value,target=$('#rTg').value.trim();
+  if(!target)return toast(type==='cash'?'휴대폰번호를 입력하세요.':'사업자등록번호를 입력하세요.',true);
+  const docNo=(type==='cash'?'CR':'TX')+Date.now().toString(36).toUpperCase();
+  S.receipts.push({id:nid(),unitId:Number($('#rU').value)||null,type,amount:amt,target,targetName:$('#rNm').value.trim(),docNo,createdAt:nowStr()});
+  save();toast(`발행 기록 완료 (문서번호: ${docNo})`);renderReceipts();
+}
+function printReceipt(id){
+  const r=S.receipts.find(x=>x.id===id);if(!r)return;
+  const u=S.units.find(x=>x.id===r.unitId);
+  printHtml('발행확인서',`<h1>${r.type==='cash'?'현금영수증':'전자세금계산서'} 발행확인서</h1>
+  <table><tbody>
+  <tr><th>문서번호</th><td>${r.docNo}</td></tr>
+  <tr><th>대상 호실</th><td>${u?esc(bName(u.buildingId))+' '+esc(unitLabel(u)):'-'}</td></tr>
+  <tr><th>금액</th><td class="total">${won(r.amount)}</td></tr>
+  <tr><th>${r.type==='cash'?'휴대폰번호':'사업자등록번호'}</th><td>${esc(r.target)}</td></tr>
+  <tr><th>수취인/상호</th><td>${esc(r.targetName||'-')}</td></tr>
+  <tr><th>발행일</th><td>${esc(r.createdAt)}</td></tr>
+  </tbody></table><p class="muted">발행: ${esc(company())}</p>`);
+}
+function delReceipt(id){if(!confirm('발행 기록을 삭제할까요?'))return;S.receipts=S.receipts.filter(r=>r.id!==id);save();renderReceipts()}
+
+/* ═══════════════ 투표·결의 ═══════════════ */
+function tabVotes(){
+  C().innerHTML=`
+  <div class="card"><h2>안건 만들기</h2>
+    <p class="muted small mb">안건을 만들어 <strong>안내문·서면결의서</strong>를 인쇄/파일로 배포하고, 회수된 결과를 개표 입력하면 인원수 기준으로 집계됩니다.</p>
+    <div class="row">
+      <div><label>빌라 *</label><select id="vB">${bOptions()}</select></div>
+      <div><label>마감일 *</label><input id="vE" type="date"></div>
+    </div>
+    <label>안건 제목 *</label><input id="vT" placeholder="예: 옥상 방수공사 진행의 건">
+    <label>안건 설명</label><textarea id="vD" placeholder="안건 상세 설명"></textarea>
+    <button class="btn mt" onclick="addVote()">안건 생성</button>
+  </div>
+  <div id="voteList"></div>`;
+  renderVotes();
+}
+function renderVotes(){
+  $('#voteList').innerHTML=S.votes.length?S.votes.slice().reverse().map(v=>{
+    const total=v.agree+v.disagree+v.abstain;
+    const units=S.units.filter(u=>u.buildingId===v.buildingId).length;
+    return `<div class="card">
+    <div class="row" style="align-items:center;justify-content:space-between">
+      <div><strong>${esc(v.title)}</strong> <span class="muted small">${esc(bName(v.buildingId))} · 마감 ${esc(v.endsAt)}</span></div>
+      <span class="badge ${v.status==='open'?'blue':'gray'} fixed">${v.status==='open'?'진행중':'마감'}</span>
+    </div>
+    <p class="small mt">찬성 <strong style="color:var(--success)">${v.agree}</strong> · 반대 <strong style="color:var(--danger)">${v.disagree}</strong> · 기권 ${v.abstain}
+      (총 ${total}명 참여${units?` / 전체 ${units}세대`:''})</p>
+    <div class="row mt">
+      <button class="btn small secondary fixed" onclick="printVoteNotice(${v.id})">안내문·결의서 인쇄</button>
+      <button class="btn small ghost fixed" onclick="downloadVoteNotice(${v.id})">파일로 저장</button>
+      ${v.status==='open'?`
+      <span class="fixed"><input id="vc-a-${v.id}" type="number" min="0" placeholder="찬성" style="width:70px;display:inline-block"></span>
+      <span class="fixed"><input id="vc-d-${v.id}" type="number" min="0" placeholder="반대" style="width:70px;display:inline-block"></span>
+      <span class="fixed"><input id="vc-x-${v.id}" type="number" min="0" placeholder="기권" style="width:70px;display:inline-block"></span>
+      <button class="btn small fixed" onclick="tallyVote(${v.id})">개표 입력</button>
+      <button class="btn small ghost fixed" onclick="closeVote(${v.id})">마감</button>`:''}
+      <button class="btn small danger fixed" onclick="delVote(${v.id})">삭제</button>
+    </div></div>`}).join(''):'<div class="card center muted">생성된 안건이 없습니다.</div>';
+}
+function addVote(){
+  const bid=Number($('#vB').value),title=$('#vT').value.trim(),ends=$('#vE').value;
+  if(!bid||!title||!ends)return toast('빌라, 안건 제목, 마감일은 필수입니다.',true);
+  S.votes.push({id:nid(),buildingId:bid,title,description:$('#vD').value.trim(),endsAt:ends,status:'open',agree:0,disagree:0,abstain:0,createdAt:nowStr()});
+  save();$('#vT').value='';$('#vD').value='';renderVotes();toast('안건이 생성되었습니다. 안내문을 배포하세요.');
+}
+function voteNoticeHtml(v){
+  return `<h1>입주민 안건 결의 안내</h1>
+  <p><strong>${esc(bName(v.buildingId))}</strong> 입주민(소유자/임차인) 여러분께</p>
+  <div class="box"><strong>안건: ${esc(v.title)}</strong>${v.description?`<br><span style="white-space:pre-wrap">${esc(v.description)}</span>`:''}</div>
+  <p>위 안건에 대해 아래 서면결의서를 작성하시어 <strong>${esc(v.endsAt)}</strong>까지 관리사무소에 제출해 주시기 바랍니다. 결의는 참여 인원수 기준으로 집계됩니다.</p>
+  <hr style="margin:20px 0;border:none;border-top:2px dashed #9ca3af">
+  <h1>서면결의서</h1>
+  <table><tbody>
+  <tr><th style="width:110px">동 / 호수</th><td>&nbsp;</td></tr>
+  <tr><th>성명</th><td>&nbsp;</td></tr>
+  <tr><th>연락처</th><td>&nbsp;</td></tr>
+  <tr><th>의사 표시</th><td style="font-size:16px">☐ 찬성 &nbsp;&nbsp; ☐ 반대 &nbsp;&nbsp; ☐ 기권</td></tr>
+  <tr><th>서명</th><td style="height:50px">(인)</td></tr>
+  </tbody></table>
+  <p class="muted">${esc(company())}${S.settings.phone?' · '+esc(S.settings.phone):''}</p>
+  <button class="btn noprint" onclick="window.print()">🖨 인쇄</button>`;
+}
+function printVoteNotice(id){const v=S.votes.find(x=>x.id===id);if(v)printHtml('안건 결의 안내',voteNoticeHtml(v))}
+function downloadVoteNotice(id){const v=S.votes.find(x=>x.id===id);if(v)downloadFile(`결의안내_${v.title.slice(0,20)}.html`,pageShell('안건 결의 안내',voteNoticeHtml(v)))}
+function tallyVote(id){
+  const v=S.votes.find(x=>x.id===id);if(!v)return;
+  const a=parseInt($('#vc-a-'+id).value,10)||0,d=parseInt($('#vc-d-'+id).value,10)||0,x=parseInt($('#vc-x-'+id).value,10)||0;
+  if(a+d+x===0)return toast('개표 수를 입력하세요.',true);
+  v.agree=a;v.disagree=d;v.abstain=x;save();renderVotes();toast('개표 결과가 저장되었습니다.');
+}
+function closeVote(id){if(!confirm('안건을 마감할까요?'))return;const v=S.votes.find(x=>x.id===id);if(v){v.status='closed';save();renderVotes()}}
+function delVote(id){if(!confirm('안건과 집계가 삭제됩니다. 계속할까요?'))return;S.votes=S.votes.filter(v=>v.id!==id);save();renderVotes()}
+
+/* ═══════════════ 차량·QR ═══════════════ */
+function makeQrDataUrl(text,cellSize){
+  const qr=qrcode(0,'M');qr.addData(text,'Byte');qr.make();
+  return qr.createDataURL(cellSize||6,4);
+}
+function tabVehicles(){
+  C().innerHTML=`
+  <div class="card"><h2>입주민 차량 등록 · QR 출입증</h2>
+    <p class="muted small mb">차량을 등록하면 QR 출입증이 생성됩니다. 출입증 파일을 입주민에게 보내 차량 앞유리에 비치하도록 하세요. QR을 스캔하면 등록 정보가 표시됩니다.</p>
+    <div class="row">
+      <div><label>빌라 *</label><select id="vhB">${bOptions()}</select></div>
+      <div><label>동</label><input id="vhD"></div>
+      <div><label>호수</label><input id="vhH"></div>
+    </div>
+    <div class="row">
+      <div><label>차량번호 *</label><input id="vhP" placeholder="예: 12가3456"></div>
+      <div><label>차종</label><input id="vhM" placeholder="예: 아반떼 흰색"></div>
+      <div><label>연락처</label><input id="vhT" placeholder="010-0000-0000"></div>
+      <button class="btn fixed" onclick="addVehicle()">등록 + QR 발급</button>
+    </div>
+  </div>
+  <div class="card"><h2>등록 차량</h2><div class="table-wrap" id="vhTable"></div></div>`;
+  renderVehicles();
+}
+function renderVehicles(){
+  const rows=S.vehicles.slice().reverse().map(v=>`<tr>
+    <td><strong>${esc(v.plate)}</strong><div class="muted small">${esc(v.model||'')}</div></td>
+    <td>${esc(bName(v.buildingId))} ${v.dong?esc(v.dong)+'동 ':''}${v.ho?esc(v.ho)+'호':''}</td>
+    <td class="small">${esc(v.phone||'')}</td>
+    <td><button class="btn small secondary" onclick="downloadVehiclePass(${v.id})">출입증 파일</button>
+    <button class="btn small ghost" onclick="printVehiclePass(${v.id})">인쇄</button>
+    <button class="btn small danger" onclick="delVehicle(${v.id})">삭제</button></td></tr>`).join('');
+  $('#vhTable').innerHTML=`<table><thead><tr><th>차량</th><th>세대</th><th>연락처</th><th>QR 출입증</th></tr></thead>
+  <tbody>${rows||'<tr><td colspan="4" class="muted center">등록된 차량이 없습니다.</td></tr>'}</tbody></table>`;
+}
+function addVehicle(){
+  const bid=Number($('#vhB').value),plate=$('#vhP').value.trim();
+  if(!bid||!plate)return toast('빌라와 차량번호는 필수입니다.',true);
+  S.vehicles.push({id:nid(),buildingId:bid,dong:$('#vhD').value.trim(),ho:$('#vhH').value.trim(),
+    plate,model:$('#vhM').value.trim(),phone:$('#vhT').value.trim(),createdAt:nowStr()});
+  save();['vhD','vhH','vhP','vhM','vhT'].forEach(i=>$('#'+i).value='');renderVehicles();toast('차량이 등록되었습니다.');
+}
+function vehiclePassHtml(v){
+  const qrText=`[주차등록차량]\n빌라: ${bName(v.buildingId)}\n세대: ${v.dong?v.dong+'동 ':''}${v.ho?v.ho+'호':''}\n차량번호: ${v.plate}\n등록일: ${v.createdAt}\n발행: ${company()}`;
+  const qr=makeQrDataUrl(qrText,8);
+  return `<div style="text-align:center;border:2px solid #2563eb;border-radius:14px;padding:22px;max-width:340px;margin:0 auto">
+  <div style="font-size:13px;color:#2563eb;font-weight:700">주차 등록 차량</div>
+  <div style="font-size:32px;font-weight:800;letter-spacing:2px;margin:6px 0">${esc(v.plate)}</div>
+  <div style="color:#6b7280;font-size:13px">${esc(v.model||'')}</div>
+  <div style="margin:8px 0"><strong>${esc(bName(v.buildingId))}</strong> ${v.dong?esc(v.dong)+'동 ':''}${v.ho?esc(v.ho)+'호':''}</div>
+  <img src="${qr}" style="width:200px">
+  <div class="muted">등록일 ${esc(v.createdAt)} · ${esc(company())}</div></div>
+  <p class="muted" style="text-align:center">차량 앞유리(대시보드)에 비치해 주세요.</p>
+  <div style="text-align:center"><button class="btn noprint" onclick="window.print()">🖨 인쇄</button></div>`;
+}
+function downloadVehiclePass(id){const v=S.vehicles.find(x=>x.id===id);if(v)downloadFile(`주차출입증_${v.plate}.html`,pageShell('주차 출입증 '+v.plate,vehiclePassHtml(v)))}
+function printVehiclePass(id){const v=S.vehicles.find(x=>x.id===id);if(v)printHtml('주차 출입증',vehiclePassHtml(v))}
+function delVehicle(id){if(!confirm('차량 등록을 삭제할까요?'))return;S.vehicles=S.vehicles.filter(v=>v.id!==id);save();renderVehicles()}
+
+/* ═══════════════ 점검표 ═══════════════ */
+const CK_TEMPLATES={
+  fire:{label:'소방 점검표',items:['소화기 비치 및 압력 상태','옥내소화전 작동 상태','자동화재탐지설비(감지기) 작동','유도등·비상조명 점등 상태','완강기 및 피난기구 상태','방화문 폐쇄 상태','비상구 적치물 여부']},
+  cleaning:{label:'청소 점검표',items:['공용 계단·복도 청소 상태','1층 현관·우편함 주변 정리','분리수거장 정리 상태','음식물쓰레기통 세척','지하주차장 바닥 청소','옥상·외부 배수구 이물질 제거']},
+  elevator:{label:'승강기 점검표',items:['운행 상태(소음·진동)','도어 개폐 동작','비상통화장치 작동','조명·표시등 상태','기계실 상태 점검','검사합격증 유효기간 확인']}};
+const CK_BADGE={fire:['소방','red'],cleaning:['청소','blue'],elevator:['승강기','amber']};
+const CK_RESULT={ok:'양호',issue:'불량',na:'해당없음'};
+function tabChecklists(){
+  C().innerHTML=`
+  <div class="card"><h2>협력사 점검표</h2>
+    <p class="muted small mb"><strong>사용 방법:</strong> ① 점검표를 만들고 "점검표 파일"을 카카오톡·메일로 협력사에 보냅니다. ② 협력사가 파일을 열어 점검 결과를 체크하고 <strong>"결과 파일 저장"</strong> 버튼으로 결과 파일(.json)을 만들어 회신합니다. ③ 아래 "결과 가져오기"로 회신 파일을 불러오면 제출 완료로 기록됩니다.</p>
+    <div class="row">
+      <div><label>빌라 *</label><select id="ckB">${bOptions()}</select></div>
+      <div><label>점검 유형 *</label><select id="ckT"><option value="fire">소방</option><option value="cleaning">청소</option><option value="elevator">승강기</option></select></div>
+      <div><label>협력사명 *</label><input id="ckP" placeholder="예: OO소방안전"></div>
+      <button class="btn fixed" onclick="addChecklist()">점검표 만들기</button>
+    </div>
+    <div class="row mt">
+      <div><label>결과 가져오기 (협력사가 보낸 .json 파일)</label><input type="file" id="ckImport" accept=".json" onchange="importChecklistResult(this)"></div>
+    </div>
+  </div>
+  <div id="ckList"></div>`;
+  renderChecklists();
+}
+function renderChecklists(){
+  $('#ckList').innerHTML=S.checklists.length?S.checklists.slice().reverse().map(c=>{
+    const [label,color]=CK_BADGE[c.type]||[c.type,'gray'];
+    return `<div class="card">
+    <div class="row" style="align-items:center;justify-content:space-between">
+      <div><span class="badge ${color}">${label}</span> <strong>${esc(bName(c.buildingId))}</strong>
+      <span class="muted small">· ${esc(c.partnerName)} · 요청일 ${esc(c.createdAt)}</span></div>
+      <span class="badge ${c.status==='submitted'?'green':'amber'} fixed">${c.status==='submitted'?'제출완료':'회신 대기'}</span>
+    </div>
+    ${c.status==='submitted'?`<p class="small mt muted">점검자 ${esc(c.inspector)} · 제출 ${esc(c.submittedAt)}</p>
+    <div class="table-wrap mt"><table><thead><tr><th>항목</th><th>결과</th><th>비고</th></tr></thead><tbody>
+    ${c.items.map(i=>`<tr><td>${esc(i.label)}</td><td><span class="badge ${i.result==='ok'?'green':i.result==='issue'?'red':'gray'}">${CK_RESULT[i.result]||i.result}</span></td><td class="small">${esc(i.note||'')}</td></tr>`).join('')}
+    </tbody></table></div>`:''}
+    <div class="row mt">
+      <button class="btn small secondary fixed" onclick="downloadChecklistForm(${c.id})">점검표 파일 (협력사 전달용)</button>
+      ${c.status==='submitted'?`<button class="btn small ghost fixed" onclick="printChecklistResult(${c.id})">결과 인쇄</button>`:''}
+      <button class="btn small danger fixed" onclick="delChecklist(${c.id})">삭제</button>
+    </div></div>`}).join(''):'<div class="card center muted">만들어진 점검표가 없습니다.</div>';
+}
+function addChecklist(){
+  const bid=Number($('#ckB').value),type=$('#ckT').value,partner=$('#ckP').value.trim();
+  if(!bid||!partner)return toast('빌라와 협력사명은 필수입니다.',true);
+  S.checklists.push({id:nid(),key:uid(),buildingId:bid,type,partnerName:partner,status:'pending',items:[],inspector:'',submittedAt:null,createdAt:nowStr()});
+  save();$('#ckP').value='';renderChecklists();toast('점검표가 생성되었습니다. "점검표 파일"을 협력사에 보내세요.');
+}
+function downloadChecklistForm(id){
+  const c=S.checklists.find(x=>x.id===id);if(!c)return;
+  const tpl=CK_TEMPLATES[c.type];
+  const itemsHtml=tpl.items.map((label,i)=>`
+  <div style="border:1px solid #d1d5db;border-radius:8px;padding:12px;margin:8px 0">
+    <strong>${i+1}. ${esc(label)}</strong><br>
+    <label style="margin-right:14px"><input type="radio" name="r${i}" value="ok"> 양호</label>
+    <label style="margin-right:14px"><input type="radio" name="r${i}" value="issue"> 불량</label>
+    <label><input type="radio" name="r${i}" value="na"> 해당없음</label><br>
+    <input id="n${i}" placeholder="비고 (선택)" style="width:100%;margin-top:6px;padding:7px;border:1px solid #d1d5db;border-radius:6px">
+  </div>`).join('');
+  const body=`<h1>${esc(tpl.label)}</h1>
+  <p><strong>${esc(bName(c.buildingId))}</strong> · 요청: ${esc(company())} → ${esc(c.partnerName)} 님</p>
+  <p class="muted">각 항목을 점검하신 후 결과를 선택하고, 맨 아래 <strong>"결과 파일 저장"</strong>을 눌러 생성된 파일을 관리사무소에 회신해 주세요.</p>
+  <div class="box"><label>점검자 성명: <input id="inspector" style="padding:7px;border:1px solid #d1d5db;border-radius:6px"></label></div>
+  ${itemsHtml}
+  <button class="btn" onclick="saveResult()">💾 결과 파일 저장</button>
+  <script>
+  var LABELS=${JSON.stringify(tpl.items)};
+  function saveResult(){
+    var inspector=document.getElementById('inspector').value.trim();
+    if(!inspector){alert('점검자 성명을 입력하세요.');return}
+    var items=[];
+    for(var i=0;i<LABELS.length;i++){
+      var sel=document.querySelector('input[name="r'+i+'"]:checked');
+      if(!sel){alert((i+1)+'번 항목의 결과를 선택하세요.');return}
+      items.push({label:LABELS[i],result:sel.value,note:document.getElementById('n'+i).value.trim()});
+    }
+    var data={villaChecklistResult:1,key:${JSON.stringify(c.key)},inspector:inspector,items:items,submittedAt:new Date().toLocaleString('ko-KR')};
+    var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='점검결과_${esc(bName(c.buildingId))}_${esc(tpl.label)}.json';a.click();
+    alert('결과 파일이 저장되었습니다. 파일을 관리사무소에 회신해 주세요.');
+  }
+  <\/script>`;
+  downloadFile(`점검표_${bName(c.buildingId)}_${tpl.label}.html`,pageShell(tpl.label,body));
+}
+function importChecklistResult(input){
+  const f=input.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{
+    const d=JSON.parse(r.result);
+    if(!d.villaChecklistResult||!d.key)throw new Error('점검 결과 파일이 아닙니다.');
+    const c=S.checklists.find(x=>x.key===d.key);
+    if(!c)throw new Error('일치하는 점검표를 찾을 수 없습니다. (다른 파일에서 만든 점검표일 수 있습니다)');
+    c.status='submitted';c.items=Array.isArray(d.items)?d.items:[];c.inspector=String(d.inspector||'');c.submittedAt=String(d.submittedAt||nowStr());
+    save();renderChecklists();toast('점검 결과를 가져왔습니다.');
+  }catch(e){toast('가져오기 실패: '+e.message,true)}
+  input.value=''};
+  r.readAsText(f);
+}
+function printChecklistResult(id){
+  const c=S.checklists.find(x=>x.id===id);if(!c)return;
+  const tpl=CK_TEMPLATES[c.type];
+  printHtml(tpl.label,`<h1>${esc(tpl.label)} 결과</h1>
+  <p><strong>${esc(bName(c.buildingId))}</strong> · ${esc(c.partnerName)} · 점검자 ${esc(c.inspector)} · ${esc(c.submittedAt||'')}</p>
+  <table><thead><tr><th>항목</th><th>결과</th><th>비고</th></tr></thead><tbody>
+  ${c.items.map(i=>`<tr><td>${esc(i.label)}</td><td>${CK_RESULT[i.result]||i.result}</td><td>${esc(i.note||'')}</td></tr>`).join('')}
+  </tbody></table><p class="muted">${esc(company())}</p>`);
+}
+function delChecklist(id){if(!confirm('점검표를 삭제할까요?'))return;S.checklists=S.checklists.filter(c=>c.id!==id);save();renderChecklists()}
+
+/* ═══════════════ 현장순회 ═══════════════ */
+function tabPatrols(){
+  C().innerHTML=`
+  <div class="card"><h2>현장 순회 점검 기록</h2>
+    <p class="muted small mb">현장에서 특이사항을 사진과 함께 기록하세요. 휴대폰에서 이 파일을 열면 촬영 후 바로 업로드할 수 있습니다. (사진은 자동 압축되어 저장됩니다)</p>
+    <div class="row">
+      <div><label>빌라 *</label><select id="ptB">${bOptions()}</select></div>
+      <div><label>점검자 *</label><input id="ptS" placeholder="직원 이름"></div>
+    </div>
+    <label>특이사항</label><textarea id="ptN" placeholder="예: 지하주차장 누수 발견, 3층 복도 전등 교체 필요"></textarea>
+    <label>사진</label><input type="file" id="ptP" accept="image/*" capture="environment">
+    <button class="btn mt" onclick="addPatrol()">기록 저장</button>
+  </div>
+  <div class="card"><h2>순회 기록</h2><div class="table-wrap" id="ptTable"></div></div>`;
+  renderPatrols();
+}
+function renderPatrols(){
+  const rows=S.patrols.slice().reverse().map(p=>`<tr>
+    <td>${p.photo?`<img class="photo-thumb" src="${p.photo}" onclick="viewPhoto(${p.id})">`:'<span class="muted small">사진 없음</span>'}</td>
+    <td>${esc(bName(p.buildingId))}</td><td>${esc(p.staffName)}</td>
+    <td class="small" style="white-space:pre-wrap">${esc(p.note||'')}</td>
+    <td class="small muted">${esc(p.createdAt)}</td>
+    <td><button class="btn small danger" onclick="delPatrol(${p.id})">삭제</button></td></tr>`).join('');
+  $('#ptTable').innerHTML=`<table><thead><tr><th>사진</th><th>빌라</th><th>점검자</th><th>특이사항</th><th>일시</th><th></th></tr></thead>
+  <tbody>${rows||'<tr><td colspan="6" class="muted center">순회 기록이 없습니다.</td></tr>'}</tbody></table>`;
+}
+function compressImage(file){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onload=()=>{
+      const MAX=1024;let w=img.width,h=img.height;
+      if(w>MAX||h>MAX){const r=Math.min(MAX/w,MAX/h);w=Math.round(w*r);h=Math.round(h*r)}
+      const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      resolve(cv.toDataURL('image/jpeg',0.6));
+    };
+    img.onerror=()=>reject(new Error('이미지를 읽을 수 없습니다.'));
+    img.src=URL.createObjectURL(file);
+  });
+}
+async function addPatrol(){
+  const bid=Number($('#ptB').value),staff=$('#ptS').value.trim();
+  if(!bid||!staff)return toast('빌라와 점검자 이름을 입력하세요.',true);
+  let photo='';
+  const f=$('#ptP').files[0];
+  if(f){try{photo=await compressImage(f)}catch(e){return toast(e.message,true)}}
+  S.patrols.push({id:nid(),buildingId:bid,staffName:staff,note:$('#ptN').value.trim(),photo,createdAt:nowStr()});
+  save();$('#ptN').value='';$('#ptP').value='';renderPatrols();toast('순회 기록이 저장되었습니다.');
+}
+function viewPhoto(id){
+  const p=S.patrols.find(x=>x.id===id);if(!p||!p.photo)return;
+  const w=window.open('','_blank');
+  if(!w)return toast('팝업이 차단되었습니다.',true);
+  w.document.write(`<title>순회 사진</title><body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh"><img src="${p.photo}" style="max-width:100%;max-height:100vh"></body>`);
+  w.document.close();
+}
+function delPatrol(id){if(!confirm('기록을 삭제할까요?'))return;S.patrols=S.patrols.filter(p=>p.id!==id);save();renderPatrols()}
+
+/* ═══════════════ 공지 ═══════════════ */
+function tabNotices(){
+  C().innerHTML=`
+  <div class="card"><h2>공지사항 등록</h2>
+    <div class="row"><div><label>대상 빌라</label><select id="nB">${bOptions(true)}</select></div></div>
+    <label>제목 *</label><input id="nT" placeholder="예: 정화조 청소 안내 (8/15 오전)">
+    <label>내용 *</label><textarea id="nBo" placeholder="공지 내용"></textarea>
+    <button class="btn mt" onclick="addNotice()">공지 등록</button>
+  </div>
+  <div id="noticeList"></div>`;
+  renderNotices();
+}
+function renderNotices(){
+  $('#noticeList').innerHTML=S.notices.length?S.notices.slice().reverse().map(n=>`
+  <div class="card">
+    <div class="row" style="align-items:center;justify-content:space-between">
+      <strong>${esc(n.title)}</strong>
+      <span class="fixed">
+        <button class="btn small secondary" onclick="printNotice(${n.id})">공지문 인쇄</button>
+        <button class="btn small ghost" onclick="copyNoticeSms(${n.id})">문자 문안</button>
+        <button class="btn small danger" onclick="delNotice(${n.id})">삭제</button>
+      </span>
+    </div>
+    <p class="muted small">${n.buildingId?esc(bName(n.buildingId)):'전체'} · ${esc(n.createdAt)}</p>
+    <p class="small mt" style="white-space:pre-wrap">${esc(n.body)}</p>
+  </div>`).join(''):'<div class="card center muted">등록된 공지가 없습니다.</div>';
+}
+function addNotice(){
+  const title=$('#nT').value.trim(),body=$('#nBo').value.trim();
+  if(!title||!body)return toast('제목과 내용을 입력하세요.',true);
+  S.notices.push({id:nid(),buildingId:Number($('#nB').value)||null,title,body,createdAt:nowStr()});
+  save();$('#nT').value='';$('#nBo').value='';renderNotices();toast('공지가 등록되었습니다.');
+}
+function printNotice(id){
+  const n=S.notices.find(x=>x.id===id);if(!n)return;
+  printHtml('공지사항',`<h1>공 지 사 항</h1><h2 style="font-size:17px;margin-bottom:10px">${esc(n.title)}</h2>
+  <p style="white-space:pre-wrap">${esc(n.body)}</p>
+  <p class="muted" style="margin-top:30px">${esc(n.createdAt)}<br><strong>${esc(company())}</strong>${S.settings.phone?' · '+esc(S.settings.phone):''}</p>`);
+}
+function copyNoticeSms(id){
+  const n=S.notices.find(x=>x.id===id);if(!n)return;
+  copyText(`[${company()} 공지] ${n.title}\n${n.body}`);
+}
+function delNotice(id){if(!confirm('공지를 삭제할까요?'))return;S.notices=S.notices.filter(n=>n.id!==id);save();renderNotices()}
+
+/* ═══════════════ 민원대장 ═══════════════ */
+const CP_STATUS={open:['접수됨','amber'],answered:['답변완료','green'],closed:['처리완료','gray']};
+function tabComplaints(){
+  C().innerHTML=`
+  <div class="card"><h2>민원 접수 기록</h2>
+    <p class="muted small mb">전화·문자·방문으로 접수된 민원을 기록하고 처리 상태를 관리하세요.</p>
+    <div class="row">
+      <div><label>빌라</label><select id="cB">${bOptions(true)}</select></div>
+      <div><label>동/호수</label><input id="cU" placeholder="예: 302호"></div>
+      <div><label>민원인</label><input id="cN" placeholder="성명"></div>
+      <div><label>연락처</label><input id="cP" placeholder="010-0000-0000"></div>
+    </div>
+    <label>제목 *</label><input id="cT" placeholder="민원 제목">
+    <label>내용 *</label><textarea id="cBo" placeholder="민원 내용"></textarea>
+    <button class="btn mt" onclick="addComplaint()">민원 등록</button>
+  </div>
+  <div id="cpList"></div>`;
+  renderComplaints();
+}
+function renderComplaints(){
+  $('#cpList').innerHTML=S.complaints.length?S.complaints.slice().reverse().map(c=>{
+    const [label,color]=CP_STATUS[c.status]||['접수됨','amber'];
+    return `<div class="card">
+    <div class="row" style="align-items:center;justify-content:space-between">
+      <strong>${esc(c.title)}</strong><span class="badge ${color} fixed">${label}</span>
+    </div>
+    <p class="muted small">${c.buildingId?esc(bName(c.buildingId)):''} ${esc(c.unitLabel||'')} · ${esc(c.name||'')} ${esc(c.phone||'')} · ${esc(c.createdAt)}</p>
+    <p class="small mt" style="white-space:pre-wrap">${esc(c.body)}</p>
+    <label>답변/처리 내용</label>
+    <textarea id="ans-${c.id}">${esc(c.answer||'')}</textarea>
+    <div class="row mt">
+      <button class="btn small fixed" onclick="answerComplaint(${c.id},'answered')">답변 저장</button>
+      <button class="btn small ghost fixed" onclick="answerComplaint(${c.id},'closed')">처리 완료로 종결</button>
+      <button class="btn small danger fixed" onclick="delComplaint(${c.id})">삭제</button>
+    </div></div>`}).join(''):'<div class="card center muted">등록된 민원이 없습니다.</div>';
+}
+function addComplaint(){
+  const title=$('#cT').value.trim(),body=$('#cBo').value.trim();
+  if(!title||!body)return toast('제목과 내용을 입력하세요.',true);
+  S.complaints.push({id:nid(),buildingId:Number($('#cB').value)||null,unitLabel:$('#cU').value.trim(),
+    name:$('#cN').value.trim(),phone:$('#cP').value.trim(),title,body,status:'open',answer:'',createdAt:nowStr()});
+  save();$('#cT').value='';$('#cBo').value='';renderComplaints();toast('민원이 등록되었습니다.');
+}
+function answerComplaint(id,status){
+  const c=S.complaints.find(x=>x.id===id);if(!c)return;
+  c.answer=$('#ans-'+id).value;c.status=status;save();renderComplaints();toast('처리되었습니다.');
+}
+function delComplaint(id){if(!confirm('민원을 삭제할까요?'))return;S.complaints=S.complaints.filter(c=>c.id!==id);save();renderComplaints()}
+
+/* ═══════════════ 문자발송 (호수별) ═══════════════ */
+function smsHref(phone,body){return 'sms:'+String(phone).replace(/[^0-9]/g,'')+'?body='+encodeURIComponent(body)}
+function tabSms(){
+  C().innerHTML=`
+  <div class="card"><h2>호수별 문자 보내기</h2>
+    <p class="muted small mb">세대를 선택하면 등록된 소유자·임차인 번호가 표시됩니다. <strong>휴대폰에서 이 파일을 열면 "문자앱 열기"로 바로 발송</strong>할 수 있고, PC에서는 "번호+문안 복사"로 복사해 문자 프로그램에 붙여넣으세요.</p>
+    <div class="row">
+      <div><label>빌라</label><select id="smB" onchange="smsFillUnits()">${bOptions()}</select></div>
+      <div><label>세대</label><select id="smU" onchange="smsRenderTargets()"><option value="">세대 선택</option></select></div>
+      <div><label>문안 템플릿</label><select id="smT" onchange="smsApplyTemplate()">
+        <option value="">직접 입력</option>
+        <option value="bill">관리비 안내</option>
+        <option value="urge">관리비 납부 독촉</option>
+        <option value="notice">공지 전달</option>
+      </select></div>
+    </div>
+    <div id="smTargets" class="mt"></div>
+    <label>문자 내용</label><textarea id="smBody" placeholder="보낼 내용을 입력하세요."></textarea>
+    <div id="smActions" class="row mt"></div>
+  </div>`;
+  smsFillUnits();
+}
+function smsFillUnits(){
+  const bid=Number($('#smB').value);
+  const units=S.units.filter(u=>!bid||u.buildingId===bid);
+  $('#smU').innerHTML='<option value="">세대 선택</option>'+units.map(u=>`<option value="${u.id}">${esc(bName(u.buildingId))} ${esc(unitLabel(u))}</option>`).join('');
+  smsRenderTargets();
+}
+function smsUnit(){return S.units.find(u=>u.id===Number($('#smU').value))}
+function smsRenderTargets(){
+  const u=smsUnit();
+  if(!u){$('#smTargets').innerHTML='<p class="muted small">세대를 선택하세요.</p>';$('#smActions').innerHTML='';return}
+  const t=[];
+  if(u.ownerPhone)t.push({role:'소유자',name:u.ownerName,phone:u.ownerPhone});
+  if(u.tenantPhone)t.push({role:'임차인',name:u.tenantName,phone:u.tenantPhone});
+  $('#smTargets').innerHTML=t.length?`<div class="table-wrap"><table><thead><tr><th>구분</th><th>이름</th><th>번호</th></tr></thead><tbody>
+    ${t.map(x=>`<tr><td>${x.role}</td><td>${esc(x.name||'')}</td><td>${esc(x.phone)}</td></tr>`).join('')}</tbody></table></div>`
+    :'<p class="small" style="color:var(--danger)">이 세대에 등록된 전화번호가 없습니다. 빌라·세대 탭에서 등록하세요.</p>';
+  $('#smActions').innerHTML=t.map(x=>
+    `<a class="btn fixed" href="#" onclick="smsOpen('${esc(x.phone)}');return false">📱 ${x.role}에게 문자앱 열기</a>
+     <button class="btn secondary fixed" onclick="smsCopy('${esc(x.phone)}','${x.role}')">📋 ${x.role} 번호+문안 복사</button>`).join('');
+}
+function smsApplyTemplate(){
+  const u=smsUnit();
+  const label=u?`${bName(u.buildingId)} ${unitLabel(u)}`:'(세대)';
+  const tpl=$('#smT').value;
+  if(tpl==='bill'){
+    const bill=u?S.bills.filter(b=>b.unitId===u.id&&b.status==='unpaid').slice(-1)[0]:null;
+    $('#smBody').value=`[${company()}] ${label} ${bill?bill.period+' ':''}관리비 안내\n금액: ${bill?bill.total.toLocaleString()+'원':'      원'}${bill&&bill.dueDate?'\n납부기한: '+bill.dueDate:''}${S.settings.bank?'\n납부계좌: '+S.settings.bank:''}`;
+  }else if(tpl==='urge'){
+    const unpaid=u?S.bills.filter(b=>b.unitId===u.id&&b.status==='unpaid'):[];
+    const sum=unpaid.reduce((a,b)=>a+b.total,0);
+    $('#smBody').value=`[${company()}] ${label} 관리비 미납 안내\n미납액: ${sum?sum.toLocaleString()+'원':'      원'} (${unpaid.map(b=>b.period).join(', ')||'기간'})\n기한 내 납부되지 않을 경우 관리규약에 따라 조치될 수 있습니다.${S.settings.bank?'\n납부계좌: '+S.settings.bank:''}\n문의: ${S.settings.phone||'관리사무소'}`;
+  }else if(tpl==='notice'){
+    const n=S.notices.slice(-1)[0];
+    $('#smBody').value=n?`[${company()} 공지] ${n.title}\n${n.body}`:`[${company()} 공지] `;
+  }
+}
+function smsOpen(phone){
+  const body=$('#smBody').value.trim();
+  if(!body)return toast('문자 내용을 입력하세요.',true);
+  location.href=smsHref(phone,body);
+}
+function smsCopy(phone,role){
+  const body=$('#smBody').value.trim();
+  if(!body)return toast('문자 내용을 입력하세요.',true);
+  copyText(`받는사람(${role}): ${phone}\n${body}`);
+}
+
+/* ═══════════════ 미수채권 관리 ═══════════════ */
+const DEBT_ACTIONS=['전화 독촉','문자 발송','독촉장 부착(게시)','내용증명 발송','방문 면담','지급명령 신청','기타'];
+function tabDebts(){
+  const unitOpts=S.units.map(u=>`<option value="${u.id}">${esc(bName(u.buildingId))} ${esc(unitLabel(u))}</option>`).join('');
+  C().innerHTML=`
+  <div class="card"><h2>미수채권 등록</h2>
+    <p class="muted small mb">연체 관리비 등 미수채권을 등록하고, 독촉·내용증명 발송·게시물 부착 등 <strong>조치 이력을 증거 사진과 함께</strong> 기록하세요. 지급명령 신청 시 관리카드를 인쇄해 증빙으로 활용할 수 있습니다.</p>
+    <div class="row">
+      <div><label>세대 *</label><select id="dbU">${unitOpts?'<option value="">세대 선택</option>'+unitOpts:'<option value="">등록된 세대 없음</option>'}</select></div>
+      <div><label>채무자명</label><input id="dbN" placeholder="비우면 세대 임차인/소유자"></div>
+      <div><label>연락처</label><input id="dbP" placeholder="비우면 세대 등록번호"></div>
+    </div>
+    <div class="row">
+      <div><label>채권금액 *</label><input id="dbA" inputmode="numeric" placeholder="원"></div>
+      <div><label>발생 내역</label><input id="dbM" placeholder="예: 2026년 3~7월 관리비 연체"></div>
+      <button class="btn ghost fixed" onclick="debtLoadUnpaid()">미납 고지서 합계 불러오기</button>
+      <button class="btn fixed" onclick="addDebt()">채권 등록</button>
+    </div>
+  </div>
+  <div id="debtList"></div>`;
+  renderDebts();
+}
+function debtLoadUnpaid(){
+  const u=S.units.find(x=>x.id===Number($('#dbU').value));
+  if(!u)return toast('세대를 먼저 선택하세요.',true);
+  const unpaid=S.bills.filter(b=>b.unitId===u.id&&b.status==='unpaid');
+  if(!unpaid.length)return toast('이 세대의 미납 고지서가 없습니다.',true);
+  $('#dbA').value=unpaid.reduce((a,b)=>a+b.total,0);
+  $('#dbM').value=unpaid.map(b=>b.period).join(', ')+' 관리비 연체';
+  toast(`미납 ${unpaid.length}건 합계를 불러왔습니다.`);
+}
+function addDebt(){
+  const u=S.units.find(x=>x.id===Number($('#dbU').value));
+  if(!u)return toast('세대를 선택하세요.',true);
+  const amount=parseInt(String($('#dbA').value).replace(/[^0-9]/g,''),10);
+  if(!amount)return toast('채권금액을 입력하세요.',true);
+  S.debts.push({id:nid(),buildingId:u.buildingId,unitId:u.id,dong:u.dong,ho:u.ho,
+    debtor:$('#dbN').value.trim()||u.tenantName||u.ownerName||'',
+    phone:$('#dbP').value.trim()||u.tenantPhone||u.ownerPhone||'',
+    amount,recovered:0,memo:$('#dbM').value.trim(),status:'open',createdAt:nowStr(),actions:[]});
+  save();$('#dbA').value='';$('#dbM').value='';renderDebts();toast('미수채권이 등록되었습니다.');
+}
+function renderDebts(){
+  const today=new Date().toISOString().slice(0,10);
+  $('#debtList').innerHTML=S.debts.length?S.debts.slice().reverse().map(d=>{
+    const remain=d.amount-d.recovered;
+    const label=`${bName(d.buildingId)} ${d.dong?d.dong+'동 ':''}${d.ho}호`;
+    const actRows=d.actions.map(a=>`<tr>
+      <td class="small">${esc(a.date)}</td><td><span class="badge blue">${esc(a.type)}</span></td>
+      <td class="small" style="white-space:pre-wrap">${esc(a.note||'')}</td>
+      <td>${a.photo?`<img class="photo-thumb" src="${a.photo}" onclick="viewDebtPhoto(${d.id},${a.id})">`:'<span class="muted small">-</span>'}</td>
+      <td><button class="btn small danger" onclick="delDebtAction(${d.id},${a.id})">삭제</button></td></tr>`).join('');
+    return `<div class="card">
+    <div class="row" style="align-items:center;justify-content:space-between">
+      <div><strong>${esc(label)}</strong> · ${esc(d.debtor||'채무자 미상')} <span class="muted small">${esc(d.phone||'')}</span></div>
+      <span class="badge ${d.status==='open'?'red':'green'} fixed">${d.status==='open'?'진행중':'회수완료'}</span>
+    </div>
+    <p class="small mt">채권액 <strong>${won(d.amount)}</strong> · 회수 ${won(d.recovered)} · <strong style="color:${remain>0?'var(--danger)':'var(--success)'}">잔여 ${won(remain)}</strong>
+      ${d.memo?`<span class="muted"> · ${esc(d.memo)}</span>`:''}</p>
+    <h3>조치 이력 (${d.actions.length}건)</h3>
+    <div class="table-wrap"><table><thead><tr><th>일자</th><th>조치</th><th>내용</th><th>증거사진</th><th></th></tr></thead>
+    <tbody>${actRows||'<tr><td colspan="5" class="muted center small">조치 이력이 없습니다. 내용증명 발송·게시물 부착 등을 기록하세요.</td></tr>'}</tbody></table></div>
+    <div class="row mt">
+      <div><label>일자</label><input id="da-d-${d.id}" type="date" value="${today}"></div>
+      <div><label>조치 유형</label><select id="da-t-${d.id}">${DEBT_ACTIONS.map(a=>`<option>${a}</option>`).join('')}</select></div>
+      <div><label>내용</label><input id="da-n-${d.id}" placeholder="예: 내용증명 등기번호 1234-5678"></div>
+      <div><label>증거 사진 (접수증·게시물 등)</label><input id="da-p-${d.id}" type="file" accept="image/*" capture="environment"></div>
+      <button class="btn fixed" onclick="addDebtAction(${d.id})">조치 기록</button>
+    </div>
+    <div class="row mt">
+      ${d.phone?`<a class="btn small fixed" href="#" onclick="debtSms(${d.id});return false">📱 독촉 문자</a>`:''}
+      <button class="btn small secondary fixed" onclick="printDemandLetter(${d.id})">독촉장(내용증명 문안) 인쇄</button>
+      <button class="btn small ghost fixed" onclick="downloadDemandLetter(${d.id})">독촉장 파일</button>
+      <button class="btn small ghost fixed" onclick="printDebtCard(${d.id})">관리카드 인쇄 (증거 포함)</button>
+      <span class="fixed"><input id="dr-${d.id}" type="number" min="0" placeholder="회수금액" style="width:110px;display:inline-block"></span>
+      <button class="btn small fixed" onclick="recordRecovery(${d.id})">회수 입력</button>
+      ${d.status==='open'?`<button class="btn small ghost fixed" onclick="setDebtStatus(${d.id},'closed')">회수완료 처리</button>`
+        :`<button class="btn small ghost fixed" onclick="setDebtStatus(${d.id},'open')">진행중으로 변경</button>`}
+      <button class="btn small danger fixed" onclick="delDebt(${d.id})">삭제</button>
+    </div></div>`}).join(''):'<div class="card center muted">등록된 미수채권이 없습니다.</div>';
+}
+async function addDebtAction(id){
+  const d=S.debts.find(x=>x.id===id);if(!d)return;
+  const date=$('#da-d-'+id).value,type=$('#da-t-'+id).value,note=$('#da-n-'+id).value.trim();
+  if(!date)return toast('일자를 입력하세요.',true);
+  let photo='';
+  const f=$('#da-p-'+id).files[0];
+  if(f){try{photo=await compressImage(f)}catch(e){return toast(e.message,true)}}
+  d.actions.push({id:nid(),date,type,note,photo});
+  save();renderDebts();toast('조치가 기록되었습니다.');
+}
+function delDebtAction(debtId,actionId){
+  const d=S.debts.find(x=>x.id===debtId);if(!d)return;
+  if(!confirm('조치 기록을 삭제할까요?'))return;
+  d.actions=d.actions.filter(a=>a.id!==actionId);save();renderDebts();
+}
+function viewDebtPhoto(debtId,actionId){
+  const d=S.debts.find(x=>x.id===debtId);const a=d&&d.actions.find(x=>x.id===actionId);
+  if(!a||!a.photo)return;
+  const w=window.open('','_blank');
+  if(!w)return toast('팝업이 차단되었습니다.',true);
+  w.document.write(`<title>증거 사진</title><body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh"><img src="${a.photo}" style="max-width:100%;max-height:100vh"></body>`);
+  w.document.close();
+}
+function recordRecovery(id){
+  const d=S.debts.find(x=>x.id===id);if(!d)return;
+  const v=parseInt($('#dr-'+id).value,10);
+  if(!v||v<=0)return toast('회수금액을 입력하세요.',true);
+  d.recovered+=v;
+  if(d.recovered>=d.amount)d.status='closed';
+  save();renderDebts();toast('회수금액이 반영되었습니다.');
+}
+function setDebtStatus(id,st){const d=S.debts.find(x=>x.id===id);if(d){d.status=st;save();renderDebts()}}
+function delDebt(id){
+  if(!confirm('채권 기록과 조치 이력·증거 사진이 모두 삭제됩니다. 계속할까요?'))return;
+  S.debts=S.debts.filter(d=>d.id!==id);save();renderDebts();
+}
+function debtSms(id){
+  const d=S.debts.find(x=>x.id===id);if(!d||!d.phone)return;
+  const remain=d.amount-d.recovered;
+  location.href=smsHref(d.phone,`[${company()}] ${bName(d.buildingId)} ${d.dong?d.dong+'동 ':''}${d.ho}호 관리비 미납 안내\n미납액: ${remain.toLocaleString()}원${d.memo?' ('+d.memo+')':''}\n기한 내 납부되지 않을 경우 내용증명 발송 등 법적 절차가 진행될 수 있습니다.${S.settings.bank?'\n납부계좌: '+S.settings.bank:''}\n문의: ${S.settings.phone||'관리사무소'}`);
+}
+function demandLetterHtml(d){
+  const b=S.buildings.find(x=>x.id===d.buildingId);
+  const remain=d.amount-d.recovered;
+  return `<h1>관리비 납부 최고서 (독촉장)</h1>
+  <table><tbody>
+  <tr><th style="width:110px">수신</th><td>${esc(d.debtor||'입주자')} 님 (${esc(b?b.name:'')} ${d.dong?esc(d.dong)+'동 ':''}${esc(d.ho)}호)</td></tr>
+  <tr><th>발신</th><td>${esc(company())}${S.settings.phone?' ('+esc(S.settings.phone)+')':''}</td></tr>
+  <tr><th>제목</th><td>미납 관리비 납부 최고의 건</td></tr>
+  </tbody></table>
+  <p>귀하의 무궁한 발전을 기원합니다.</p>
+  <p>귀하는 ${esc(b?b.name:'')} ${d.dong?esc(d.dong)+'동 ':''}${esc(d.ho)}호의 관리비${d.memo?`(${esc(d.memo)})`:''}를 납부하지 않아, 본 최고서 발송일 현재 미납액이 아래와 같음을 알려드립니다.</p>
+  <div class="box"><strong>미납 관리비: ${won(remain)}</strong>${S.settings.bank?`<br>납부계좌: ${esc(S.settings.bank)}`:''}</div>
+  <p>본 서면 수령 후 <strong>14일 이내</strong>에 위 금액을 납부하여 주시기 바라며, 기한 내 납부되지 않을 경우 부득이 <strong>지급명령 신청 등 법적 절차</strong>를 진행할 수 있음을 알려드립니다.</p>
+  <p>법적 절차 진행 시 소송비용 등이 추가로 부담될 수 있으니 조속한 납부를 부탁드립니다.</p>
+  <p style="margin-top:30px;text-align:right">${nowStr().slice(0,10)}<br><strong>${esc(company())}</strong> (인)</p>
+  <button class="btn noprint" onclick="window.print()">🖨 인쇄</button>`;
+}
+function printDemandLetter(id){const d=S.debts.find(x=>x.id===id);if(d)printHtml('납부 최고서',demandLetterHtml(d))}
+function downloadDemandLetter(id){const d=S.debts.find(x=>x.id===id);if(d)downloadFile(`독촉장_${bName(d.buildingId)}_${d.dong?d.dong+'동':''}${d.ho}호.html`,pageShell('납부 최고서',demandLetterHtml(d)))}
+function printDebtCard(id){
+  const d=S.debts.find(x=>x.id===id);if(!d)return;
+  const remain=d.amount-d.recovered;
+  const actRows=d.actions.map(a=>`<tr><td>${esc(a.date)}</td><td>${esc(a.type)}</td><td>${esc(a.note||'')}</td></tr>`).join('');
+  const photos=d.actions.filter(a=>a.photo).map(a=>
+    `<div style="margin:10px 0"><div class="muted">${esc(a.date)} · ${esc(a.type)}${a.note?' · '+esc(a.note):''}</div>
+    <img src="${a.photo}" style="max-width:100%;border:1px solid #d1d5db;border-radius:8px"></div>`).join('');
+  printHtml('미수채권 관리카드',`<h1>미수채권 관리카드</h1>
+  <table><tbody>
+  <tr><th style="width:110px">대상 세대</th><td>${esc(bName(d.buildingId))} ${d.dong?esc(d.dong)+'동 ':''}${esc(d.ho)}호</td></tr>
+  <tr><th>채무자</th><td>${esc(d.debtor||'-')} ${esc(d.phone||'')}</td></tr>
+  <tr><th>채권 내역</th><td>${esc(d.memo||'-')}</td></tr>
+  <tr><th>채권액</th><td>${won(d.amount)}</td></tr>
+  <tr><th>회수액</th><td>${won(d.recovered)}</td></tr>
+  <tr><th>잔여 채권</th><td class="total">${won(remain)}</td></tr>
+  <tr><th>상태</th><td>${d.status==='open'?'진행중':'회수완료'}</td></tr>
+  <tr><th>등록일</th><td>${esc(d.createdAt)}</td></tr>
+  </tbody></table>
+  <h1 style="font-size:16px">조치 이력</h1>
+  <table><thead><tr><th>일자</th><th>조치</th><th>내용</th></tr></thead>
+  <tbody>${actRows||'<tr><td colspan="3">기록 없음</td></tr>'}</tbody></table>
+  ${photos?`<h1 style="font-size:16px">증거 사진</h1>${photos}`:''}
+  <p class="muted">출력: ${nowStr()} · ${esc(company())}</p>`);
+}
+
+/* ═══════════════ 설정 ═══════════════ */
+function tabSettings(){
+  C().innerHTML=`
+  <div class="card"><h2>기본 정보</h2>
+    <label>관리회사명</label><input id="stC" value="${esc(S.settings.company)}" placeholder="예: 에이스종합관리(주)">
+    <label>관리비 납부계좌 (고지서에 표시)</label><input id="stB" value="${esc(S.settings.bank)}" placeholder="예: 국민은행 000-00-000000 에이스종합관리">
+    <label>대표 연락처</label><input id="stP" value="${esc(S.settings.phone)}" placeholder="예: 02-000-0000">
+    <button class="btn mt" onclick="saveSettings()">저장</button>
+  </div>
+  <div class="card"><h2>접근 코드 변경</h2>
+    <label>현재 접근 코드</label><input id="pwC" type="password">
+    <label>새 접근 코드 (4자 이상)</label><input id="pwN" type="password">
+    <button class="btn mt" onclick="changeCode()">변경</button>
+  </div>
+  <div class="card"><h2>데이터 백업 · 복원</h2>
+    <p class="muted small mb">데이터는 이 컴퓨터의 브라우저에만 저장됩니다. 주기적으로 백업하고, 다른 컴퓨터에서 사용할 때는 백업 파일을 복원하세요.</p>
+    <div class="row">
+      <button class="btn secondary" onclick="backupData()">📥 백업 파일 저장 (JSON)</button>
+      <div><label>백업 복원</label><input type="file" accept=".json" onchange="restoreData(this)"></div>
+    </div>
+    <hr style="border:none;border-top:1px dashed var(--border);margin:14px 0">
+    <button class="btn danger" onclick="resetData()">⚠️ 전체 데이터 초기화</button>
+  </div>`;
+}
+function saveSettings(){
+  S.settings.company=$('#stC').value.trim();S.settings.bank=$('#stB').value.trim();S.settings.phone=$('#stP').value.trim();
+  save();toast('저장되었습니다.');
+}
+function changeCode(){
+  if(hashCode($('#pwC').value)!==S.accessHash)return toast('현재 접근 코드가 올바르지 않습니다.',true);
+  const n=$('#pwN').value;if(n.length<4)return toast('새 접근 코드는 4자 이상이어야 합니다.',true);
+  S.accessHash=hashCode(n);save();$('#pwC').value='';$('#pwN').value='';toast('접근 코드가 변경되었습니다.');
+}
+function backupData(){
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  downloadFile(`빌라관리_백업_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`,JSON.stringify(S,null,2),'application/json');
+}
+function restoreData(input){
+  const f=input.files[0];if(!f)return;
+  if(!confirm('현재 데이터를 백업 파일 내용으로 교체합니다. 계속할까요?')){input.value='';return}
+  const r=new FileReader();
+  r.onload=()=>{try{
+    const d=JSON.parse(r.result);
+    if(!d||typeof d!=='object'||!('buildings' in d))throw new Error('백업 파일 형식이 아닙니다.');
+    S=Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)),d);save();
+    toast('복원되었습니다.');showTab('dashboard');
+  }catch(e){toast('복원 실패: '+e.message,true)}
+  input.value=''};
+  r.readAsText(f);
+}
+function resetData(){
+  if(!confirm('모든 데이터(빌라, 세대, 고지서, 기록 전체)가 삭제됩니다. 정말 초기화할까요?'))return;
+  if(!confirm('백업 파일이 있는지 확인하셨나요? 초기화하면 되돌릴 수 없습니다.'))return;
+  localStorage.removeItem(KEY);location.reload();
+}
+
+const TABS={dashboard:tabDashboard,buildings:tabBuildings,bills:tabBills,sms:tabSms,debts:tabDebts,
+  receipts:tabReceipts,votes:tabVotes,vehicles:tabVehicles,checklists:tabChecklists,patrols:tabPatrols,
+  notices:tabNotices,complaints:tabComplaints,settings:tabSettings};
+
+boot();
+</script>
+</body>
+</html>
