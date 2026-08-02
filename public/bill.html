@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>관리비 고지서</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar"><h1>📄 관리비 고지서</h1></div>
+<div class="container narrow" id="app">
+  <div class="card center muted">불러오는 중…</div>
+</div>
+<script src="app-common.js"></script>
+<script>
+const token = qs('t');
+let bill = null;
+
+async function load() {
+  const app = $('#app');
+  if (!token) { app.innerHTML = '<div class="card center">잘못된 접근입니다.</div>'; return; }
+  try {
+    bill = await api('/api/bill/' + token);
+  } catch (e) {
+    app.innerHTML = `<div class="card center">${esc(e.message)}</div>`;
+    return;
+  }
+  render();
+}
+
+function render() {
+  const b = bill;
+  const paid = b.status === 'paid';
+  const itemRows = b.items.map(i =>
+    `<tr><td>${esc(i.name)}</td><td class="num">${won(i.amount)}</td></tr>`).join('');
+  const methodOpts = b.methods.map(m =>
+    `<option value="${m.id}">${esc(m.label)}</option>`).join('');
+
+  $('#app').innerHTML = `
+  <div class="card">
+    <h2>${esc(b.building_name)} ${b.dong ? esc(b.dong) + '동 ' : ''}${esc(b.ho)}호</h2>
+    <p class="muted">${esc(b.period)} 관리비 ${b.name ? '· ' + esc(b.name) + ' 님' : ''}</p>
+    ${b.due_date ? `<p class="muted small">납부 기한: ${esc(b.due_date)}</p>` : ''}
+    <hr class="divider">
+    <div class="table-wrap"><table><tbody>${itemRows}</tbody></table></div>
+    <hr class="divider">
+    <div class="row" style="align-items:center; justify-content:space-between">
+      <strong>납부하실 금액</strong>
+      <span class="bill-total fixed">${won(b.total)}</span>
+    </div>
+    <p class="mt">${paid
+      ? `<span class="badge green">납부 완료</span> <span class="muted small">${esc(b.paid_at || '')}</span>`
+      : '<span class="badge red">미납</span>'}</p>
+  </div>
+
+  ${paid ? '' : `
+  <div class="card">
+    <h2>💳 납부하기</h2>
+    ${b.methods.length ? `
+      <label>결제수단 선택</label>
+      <select id="methodSel">${methodOpts}</select>
+      <button class="btn big mt" onclick="pay()">지금 납부하기 (${won(b.total)})</button>
+      <hr class="divider">` : '<p class="muted mb">등록된 결제수단이 없습니다. 아래에서 카드 또는 계좌를 등록해 주세요.</p>'}
+    <h3>결제수단 등록</h3>
+    <label>유형</label>
+    <select id="payType">
+      <option value="card">신용/체크카드</option>
+      <option value="account">은행 계좌 (자동이체)</option>
+    </select>
+    <div id="bankRow" class="hidden">
+      <label>은행명</label>
+      <input id="bankName" placeholder="예: 국민은행">
+    </div>
+    <label id="numLabel">카드번호</label>
+    <input id="payNumber" placeholder="숫자만 입력" inputmode="numeric">
+    <button class="btn secondary mt" onclick="addMethod()">결제수단 등록</button>
+  </div>`}
+  `;
+
+  const typeSel = $('#payType');
+  if (typeSel) typeSel.onchange = () => {
+    const isCard = typeSel.value === 'card';
+    $('#bankRow').classList.toggle('hidden', isCard);
+    $('#numLabel').textContent = isCard ? '카드번호' : '계좌번호';
+  };
+}
+
+async function addMethod() {
+  try {
+    await api('/api/bill/' + token + '/method', { method: 'POST', body: {
+      type: $('#payType').value,
+      number: $('#payNumber').value,
+      extra: $('#bankName') ? $('#bankName').value : '',
+    }});
+    toast('결제수단이 등록되었습니다.');
+    await load();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function pay() {
+  if (!confirm(won(bill.total) + '을 납부하시겠습니까?')) return;
+  try {
+    await api('/api/bill/' + token + '/pay', { method: 'POST', body: { method_id: $('#methodSel').value } });
+    toast('납부가 완료되었습니다. 감사합니다!');
+    await load();
+  } catch (e) { toast(e.message, true); }
+}
+
+load();
+</script>
+</body>
+</html>

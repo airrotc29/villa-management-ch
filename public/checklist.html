@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>점검표 작성</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar"><h1>✅ 점검표</h1></div>
+<div class="container narrow" id="app">
+  <div class="card center muted">불러오는 중…</div>
+</div>
+<script src="app-common.js"></script>
+<script>
+const token = qs('t');
+let data = null;
+const results = {};   // idx -> 'ok' | 'issue' | 'na'
+
+const RESULT_LABEL = { ok: '양호', issue: '불량', na: '해당없음' };
+
+async function load() {
+  if (!token) { $('#app').innerHTML = '<div class="card center">잘못된 접근입니다.</div>'; return; }
+  try { data = await api('/api/checklist/' + token); }
+  catch (e) { $('#app').innerHTML = `<div class="card center">${esc(e.message)}</div>`; return; }
+  render();
+}
+
+function render() {
+  const d = data;
+  if (d.status === 'submitted') {
+    const rows = d.items.map(i => `
+      <tr><td>${esc(i.label)}</td>
+      <td><span class="badge ${i.result === 'ok' ? 'green' : i.result === 'issue' ? 'red' : 'gray'}">${RESULT_LABEL[i.result] || i.result}</span></td>
+      <td class="small">${esc(i.note)}</td></tr>`).join('');
+    $('#app').innerHTML = `
+    <div class="card">
+      <p class="muted small">${esc(d.building_name)} · ${esc(d.partner_name)}</p>
+      <h2>${esc(d.type_label)} <span class="badge green">제출 완료</span></h2>
+      <p class="muted small">점검자: ${esc(d.inspector)} · 제출: ${esc(d.submitted_at || '')}</p>
+      <div class="table-wrap mt"><table>
+        <thead><tr><th>점검 항목</th><th>결과</th><th>비고</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
+    </div>`;
+    return;
+  }
+
+  const itemRows = d.template.map((label, idx) => `
+    <div class="card" style="padding:12px 14px">
+      <strong class="small">${idx + 1}. ${esc(label)}</strong>
+      <div class="result-seg mt" data-idx="${idx}">
+        <button data-r="ok">양호</button>
+        <button data-r="issue">불량</button>
+        <button data-r="na">해당없음</button>
+      </div>
+      <input class="mt" id="note-${idx}" placeholder="비고 (선택)">
+    </div>`).join('');
+
+  $('#app').innerHTML = `
+  <div class="card">
+    <p class="muted small">${esc(d.building_name)} · ${esc(d.partner_name)} 님께 요청된 점검표입니다.</p>
+    <h2>${esc(d.type_label)}</h2>
+    <label>점검자 이름</label>
+    <input id="inspector" placeholder="점검자 성명">
+  </div>
+  ${itemRows}
+  <button class="btn big mb" onclick="submitForm()">점검표 제출</button>`;
+
+  $all('.result-seg').forEach(seg => {
+    const idx = seg.dataset.idx;
+    $all('button', seg).forEach(btn => {
+      btn.onclick = () => {
+        results[idx] = btn.dataset.r;
+        $all('button', seg).forEach(b =>
+          b.className = b.dataset.r === results[idx] ? 'on-' + results[idx] : '');
+      };
+    });
+  });
+}
+
+async function submitForm() {
+  const inspector = $('#inspector').value.trim();
+  if (!inspector) return toast('점검자 이름을 입력하세요.', true);
+  const missing = data.template.findIndex((_, idx) => !results[idx]);
+  if (missing !== -1) return toast(`${missing + 1}번 항목의 결과를 선택하세요.`, true);
+  const items = data.template.map((label, idx) => ({
+    label, result: results[idx], note: $('#note-' + idx).value.trim(),
+  }));
+  try {
+    await api('/api/checklist/' + token + '/submit', { method: 'POST', body: { inspector, items } });
+    toast('점검표가 제출되었습니다. 수고하셨습니다!');
+    await load();
+  } catch (e) { toast(e.message, true); }
+}
+
+load();
+</script>
+</body>
+</html>

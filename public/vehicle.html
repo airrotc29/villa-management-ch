@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주차 등록 차량</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar"><h1>🚗 주차 등록 차량</h1></div>
+<div class="container narrow" id="app">
+  <div class="card center muted">불러오는 중…</div>
+</div>
+<script src="app-common.js"></script>
+<script>
+const token = qs('t');
+async function load() {
+  if (!token) { $('#app').innerHTML = '<div class="card center">잘못된 접근입니다.</div>'; return; }
+  try {
+    const [v, q] = await Promise.all([
+      api('/api/vehicle/' + token),
+      api('/api/vehicle/' + token + '/qr'),
+    ]);
+    $('#app').innerHTML = `
+    <div class="card center">
+      <span class="badge green mb">등록 차량</span>
+      <h2 style="font-size:30px; letter-spacing:2px">${esc(v.plate)}</h2>
+      <p class="muted">${esc(v.model || '')}</p>
+      <hr class="divider">
+      <p><strong>${esc(v.building_name)}</strong> ${v.dong ? esc(v.dong) + '동 ' : ''}${v.ho ? esc(v.ho) + '호' : ''}</p>
+      <p class="muted small">등록일: ${esc(v.created_at)}</p>
+      <img src="${q.qr}" alt="차량 QR" style="width:220px; margin-top:12px">
+      <p class="muted small">차량 앞유리에 이 QR을 비치하시면<br>관리 직원이 스캔하여 등록 여부를 확인합니다.</p>
+    </div>`;
+  } catch (e) {
+    $('#app').innerHTML = `<div class="card center">${esc(e.message)}</div>`;
+  }
+}
+load();
+</script>
+</body>
+</html>

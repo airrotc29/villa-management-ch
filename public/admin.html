@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>관리자 - 빌라 통합관리</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar">
+  <div><h1>🗂 빌라 통합관리 · 관리자</h1><div class="sub" id="adminName"></div></div>
+  <button id="logoutBtn" class="hidden" style="background:none;border:none;cursor:pointer">로그아웃</button>
+</div>
+
+<!-- 로그인 화면 -->
+<div class="container narrow" id="loginView">
+  <div class="card">
+    <h2>관리자 로그인</h2>
+    <label>아이디</label><input id="loginUser" autocomplete="username">
+    <label>비밀번호</label><input id="loginPw" type="password" autocomplete="current-password">
+    <button class="btn big mt" id="loginBtn">로그인</button>
+    <p class="muted small mt">최초 계정: admin / admin1234 (로그인 후 설정에서 변경하세요)</p>
+  </div>
+</div>
+
+<!-- 메인 화면 -->
+<div class="container hidden" id="mainView">
+  <div class="tabs" id="mainTabs">
+    <button data-tab="dashboard" class="active">📊 대시보드</button>
+    <button data-tab="buildings">🏢 빌라·세대</button>
+    <button data-tab="bills">📄 고지서</button>
+    <button data-tab="receipts">🧾 영수증·계산서</button>
+    <button data-tab="votes">🗳 전자투표</button>
+    <button data-tab="vehicles">🚗 차량·QR</button>
+    <button data-tab="checklists">✅ 점검표</button>
+    <button data-tab="patrols">📷 현장순회</button>
+    <button data-tab="notices">📢 공지</button>
+    <button data-tab="complaints">📮 민원</button>
+    <button data-tab="sms">💬 문자이력</button>
+    <button data-tab="settings">⚙️ 설정</button>
+  </div>
+  <div id="tabContent"></div>
+</div>
+
+<script src="app-common.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

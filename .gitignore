@@ -1,0 +1,6 @@
+node_modules/
+data/
+uploads/
+sample-관리비.xlsx
+*.log
+.DS_Store

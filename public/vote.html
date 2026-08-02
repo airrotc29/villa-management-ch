@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전자투표</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar"><h1>🗳 전자투표</h1></div>
+<div class="container narrow" id="app">
+  <div class="card center muted">불러오는 중…</div>
+</div>
+<script src="app-common.js"></script>
+<script>
+const token = qs('t');
+let vote = null;
+let choice = null;
+let otpSent = false;
+
+async function load() {
+  if (!token) { $('#app').innerHTML = '<div class="card center">잘못된 접근입니다.</div>'; return; }
+  try { vote = await api('/api/vote/' + token); }
+  catch (e) { $('#app').innerHTML = `<div class="card center">${esc(e.message)}</div>`; return; }
+  render();
+}
+
+function render() {
+  const v = vote;
+  const tallyHtml = `
+    <div class="row center">
+      <div class="stat"><div class="v" style="color:var(--success)">${v.tally.agree}</div><div class="k">찬성</div></div>
+      <div class="stat"><div class="v" style="color:var(--danger)">${v.tally.disagree}</div><div class="k">반대</div></div>
+      <div class="stat"><div class="v" style="color:var(--muted)">${v.tally.abstain}</div><div class="k">기권</div></div>
+    </div>
+    <p class="muted small center mt">총 ${v.total}명 참여 · 인원수 기준 집계</p>`;
+
+  $('#app').innerHTML = `
+  <div class="card">
+    <p class="muted small">${esc(v.building_name)}</p>
+    <h2>${esc(v.title)}</h2>
+    ${v.description ? `<p style="white-space:pre-wrap">${esc(v.description)}</p>` : ''}
+    <p class="muted small mt">마감: ${esc(v.ends_at)} ${v.closed ? '<span class="badge gray">마감됨</span>' : '<span class="badge blue">진행 중</span>'}</p>
+  </div>
+  ${v.closed ? `<div class="card"><h2>투표 결과</h2>${tallyHtml}</div>` : `
+  <div class="card">
+    <h2>투표 참여</h2>
+    <p class="muted small mb">본인 확인을 위해 관리사무소에 등록된 휴대폰 번호로 인증합니다. 1인 1표, 인원수 기준으로 집계됩니다.</p>
+    <label>휴대폰 번호</label>
+    <div class="row">
+      <input id="phone" placeholder="010-0000-0000" inputmode="tel">
+      <button class="btn secondary fixed" onclick="requestOtp()">인증번호 받기</button>
+    </div>
+    <div id="otpRow" class="hidden">
+      <label>인증번호 6자리</label>
+      <input id="code" placeholder="인증번호 입력" inputmode="numeric" maxlength="6">
+    </div>
+    <label class="mt">의사 표시</label>
+    <div class="choice-group" id="choices">
+      <button data-c="agree">찬성</button>
+      <button data-c="disagree">반대</button>
+      <button data-c="abstain">기권</button>
+    </div>
+    <button class="btn big mt" onclick="cast()">투표하기</button>
+  </div>
+  <div class="card"><h2>현재 집계</h2>${tallyHtml}</div>`}
+  `;
+
+  $all('#choices button').forEach(btn => {
+    btn.onclick = () => {
+      choice = btn.dataset.c;
+      $all('#choices button').forEach(b =>
+        b.className = b.dataset.c === choice ? 'sel-' + choice : '');
+    };
+  });
+}
+
+async function requestOtp() {
+  try {
+    const r = await api('/api/otp/request', { method: 'POST', body: { phone: $('#phone').value } });
+    otpSent = true;
+    $('#otpRow').classList.remove('hidden');
+    // 데모 모드: 실제 서비스에서는 문자로 발송됩니다.
+    toast('인증번호가 발송되었습니다. (데모: ' + r.demo_code + ')');
+  } catch (e) { toast(e.message, true); }
+}
+
+async function cast() {
+  if (!choice) return toast('찬성/반대/기권 중 하나를 선택하세요.', true);
+  if (!otpSent) return toast('휴대폰 인증번호를 먼저 요청하세요.', true);
+  try {
+    await api('/api/vote/' + token + '/cast', { method: 'POST', body: {
+      phone: $('#phone').value, code: $('#code').value, choice,
+    }});
+    toast('투표가 완료되었습니다. 참여해 주셔서 감사합니다!');
+    await load();
+  } catch (e) { toast(e.message, true); }
+}
+
+load();
+</script>
+</body>
+</html>
